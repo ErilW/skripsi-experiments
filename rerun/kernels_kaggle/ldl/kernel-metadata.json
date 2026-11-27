@@ -1,0 +1,16 @@
+{
+ "id": "uverstiffilm/hr-rerun-ldl-x4",
+ "title": "hr rerun ldl x4",
+ "code_file": "script.py",
+ "language": "python",
+ "kernel_type": "script",
+ "is_private": "true",
+ "enable_gpu": "true",
+ "enable_internet": "true",
+ "dataset_sources": [
+  "uverstiffilm/hr-rerun-crops-286",
+  "uverstiffilm/hr-rerun-w-ldl"
+ ],
+ "competition_sources": [],
+ "kernel_sources": []
+}

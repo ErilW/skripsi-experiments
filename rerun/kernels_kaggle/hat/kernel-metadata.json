@@ -1,0 +1,16 @@
+{
+ "id": "erilsanjayatif2023/hr-rerun-hat-x4",
+ "title": "hr rerun hat x4",
+ "code_file": "script.py",
+ "language": "python",
+ "kernel_type": "script",
+ "is_private": "true",
+ "enable_gpu": "true",
+ "enable_internet": "true",
+ "dataset_sources": [
+  "erilsanjayatif2023/hr-rerun-crops-286",
+  "erilsanjayatif2023/hr-rerun-w-hat"
+ ],
+ "competition_sources": [],
+ "kernel_sources": []
+}
