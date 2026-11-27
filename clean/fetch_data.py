@@ -91,6 +91,44 @@ def download_url(url, dest, expect_sha=None, expect_size=None):
     return False
 
 
+def distribute_crops():
+    """Pindahkan crop hasil ekstrak ke data/plat/<kamera>/.
+
+    Bundle Drive berisi crop FLAT di data/crops/ (286 file, tanpa folder
+    per kamera) di bawah folder atas 'data/' — setelah extractall ke
+    data/, file mendarat di data/data/crops/. Tanpa ini, hitungan crop
+    di data/plat/ tetap 0 dan run_all.py SKIP 98/98 (28 Nov 2026).
+    """
+    prefix_to_cam = {
+        "1080": "webcam_1080",
+        "2K": "webcam_2K",
+        "4K": "webcam_4K",
+        "720": "webcam_720",
+        "IP17": "IP17",
+        "X3": "X3",
+        "X7": "X7",
+    }
+    moved = 0
+    for png in sorted(config.DATA_DIR.rglob("*.png")):
+        if png.parent.parent == config.PLAT_DIR:
+            continue  # sudah di tempat yang benar
+        prefix = png.name.split("_", 1)[0]
+        cam = prefix_to_cam.get(prefix)
+        if cam is None:
+            continue
+        dest_dir = config.PLAT_DIR / cam
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        dest = dest_dir / png.name
+        if dest.exists():
+            png.unlink()
+            continue
+        png.rename(dest)
+        moved += 1
+    if moved:
+        print(f"  pindah {moved} crop ke data/plat/<kamera>/")
+    return moved
+
+
 def fetch_crops():
     """Crop 286 dari bundle Drive (gdown) atau manual."""
     print("== Crop (286) ==")
@@ -125,6 +163,7 @@ def fetch_crops():
     with zipfile.ZipFile(tmp_zip) as z:
         z.extractall(config.DATA_DIR)
     tmp_zip.unlink()
+    distribute_crops()
     have = sum(len(list((config.PLAT_DIR / c).glob("*.png")))
                for c in config.CAMERAS)
     print(f"  crop sekarang: {have}/{config.N_CROPS_TOTAL}")
