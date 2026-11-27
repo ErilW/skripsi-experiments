@@ -1,16 +1,17 @@
 # Metadata plat riset (11 lubang).
-# NILAI DI BAWAH INI BELUM DIKETAHUI — TANYAKAN KE ERIL.
-# Jangan isi dengan tebakan. Format yang diharapkan:
-#
-# plate_id: <kode/nama plat, contoh: PLAT-11-2026>
-# orientation: <arah plat saat difoto, contoh: 0deg / lubang L01 di kiri atas>
-# thickness_mm: <tebal plat, contoh: 2.0>
-# material: <contoh: baja karbon>
-# hole_count: 11
-# notes: <catatan lain>
-plate_id: TANYAKAN KE ERIL
-orientation: TANYAKAN KE ERIL
-thickness_mm: TANYAKAN KE ERIL
-material: TANYAKAN KE ERIL
+# Sumber: registrasi deteksi plat 21-22 Nov 2026
+# (skripsi_audit/repo/data/registrations/PLATE_0F03F9D3/registration.json,
+#  core/plate_detection.py, branch redesign-3-tahap).
+plate_id: PLATE_0F03F9D3
 hole_count: 11
-notes: Plat dibuat atas permintaan Eril (bukan gambar teknik customer).
+hole_ids_registrasi: B01, B02, B03, B04, B05, B06, B07, B08, B09, B10, B11
+reference_resolution: 1920x1080
+orientation_master_deg: 0
+# Orientasi master = 0 derajat (plat diputar ke 0 setelah registrasi).
+# Orientasi terukur per foto (dari deteksi plat, 22 Nov 2026):
+#   foto 1654 (kanonik): +0,7 derajat
+#   foto 1471: rotasi 90 derajat terdeteksi, ID 11/11 pindah benar ke citra asli
+orientation_terukur: foto 1654 = +0,7 deg; foto 1471 = 90 deg
+thickness_mm: 2.0
+material: lembaran logam, laser cutting
+notes: Plat dibuat atas permintaan Eril (bukan gambar teknik customer). ID B01-B11 adalah ID registrasi deteksi plat; ID L01-L11 adalah ID crop/GT. Pemetaan B-ke-L BELUM diverifikasi — jangan diasumsikan B01=L01.
