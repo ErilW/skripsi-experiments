@@ -1,0 +1,24 @@
+# Hasil run, log, dan data besar — TETAP DISIMPAN LOKAL, TIDAK MASUK GIT.
+# (Koreksi Eril 27 Nov 2026, 21:08 WIB: jangan hapus apa pun;
+# yang tidak masuk git diatur di sini, bukan dengan menghapus file.)
+# Foldernya tetap terlacak lewat .gitkeep; isinya yang diabaikan.
+
+# Hasil pengukuran + EDA (isi diabaikan, folder terlacak)
+results/*
+!results/.gitkeep
+logs/*
+!logs/.gitkeep
+
+# Data besar (diambil via fetch_data.py, sudah ada lokal + di Drive)
+data/models/*
+!data/models/.gitkeep
+data/plat/*
+!data/plat/.gitkeep
+
+# File sementara / cache Python / hasil lama
+out/
+__pycache__/
+*.pyc
+*.log
+*.tmp
+.DS_Store

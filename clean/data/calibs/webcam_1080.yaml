@@ -1,0 +1,6 @@
+# Kalibrasi webcam 1080p (papan catur). mm per px di domain gambar asli.
+camera: webcam_1080
+resolusi: "1080"
+mm_per_px: 0.20175
+metode: papan catur
+tanggal: 2026-11-25

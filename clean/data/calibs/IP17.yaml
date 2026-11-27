@@ -1,0 +1,6 @@
+# Kalibrasi iPhone 17 (papan catur). mm per px di domain gambar asli.
+camera: IP17
+resolusi: native
+mm_per_px: 0.06729
+metode: papan catur
+tanggal: 2026-11-21

@@ -1,0 +1,6 @@
+# Kalibrasi webcam 720p (papan catur). mm per px di domain gambar asli.
+camera: webcam_720
+resolusi: "720"
+mm_per_px: 0.30400
+metode: papan catur
+tanggal: 2026-11-25

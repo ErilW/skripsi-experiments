@@ -1,0 +1,16 @@
+# Metadata plat riset (11 lubang).
+# NILAI DI BAWAH INI BELUM DIKETAHUI — TANYAKAN KE ERIL.
+# Jangan isi dengan tebakan. Format yang diharapkan:
+#
+# plate_id: <kode/nama plat, contoh: PLAT-11-2026>
+# orientation: <arah plat saat difoto, contoh: 0deg / lubang L01 di kiri atas>
+# thickness_mm: <tebal plat, contoh: 2.0>
+# material: <contoh: baja karbon>
+# hole_count: 11
+# notes: <catatan lain>
+plate_id: TANYAKAN KE ERIL
+orientation: TANYAKAN KE ERIL
+thickness_mm: TANYAKAN KE ERIL
+material: TANYAKAN KE ERIL
+hole_count: 11
+notes: Plat dibuat atas permintaan Eril (bukan gambar teknik customer).

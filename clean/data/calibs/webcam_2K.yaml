@@ -1,0 +1,6 @@
+# Kalibrasi webcam 2K (papan catur). mm per px di domain gambar asli.
+camera: webcam_2K
+resolusi: 2K
+mm_per_px: 0.15189
+metode: papan catur
+tanggal: 2026-11-25

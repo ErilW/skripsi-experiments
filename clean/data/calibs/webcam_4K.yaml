@@ -1,0 +1,6 @@
+# Kalibrasi webcam 4K (papan catur). mm per px di domain gambar asli.
+camera: webcam_4K
+resolusi: 4K
+mm_per_px: 0.10103
+metode: papan catur
+tanggal: 2026-11-25

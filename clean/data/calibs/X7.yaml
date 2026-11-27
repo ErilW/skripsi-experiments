@@ -1,0 +1,6 @@
+# Kalibrasi Poco X7 (papan catur). mm per px di domain gambar asli.
+camera: X7
+resolusi: native
+mm_per_px: 0.12087
+metode: papan catur
+tanggal: 2026-11-21

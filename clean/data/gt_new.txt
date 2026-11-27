@@ -1,0 +1,15 @@
+# Ground truth BARU (pin gauge) — satu-satunya GT yang dipakai.
+# Ketikan Eril, 27 Nov 2026. GT lama (jangka sorong) DILUPAKAN
+# (perintah Eril 27 Nov 2026, 19:18 WIB) — jangan dipakai lagi.
+# Format: L<nn> <diameter_mm>
+L01 14.23
+L02 15.4
+L03 3.4
+L04 6.4
+L05 13.26
+L06 7.29
+L07 10.30
+L08 10.87
+L09 5.4
+L10 8.3
+L11 12.3

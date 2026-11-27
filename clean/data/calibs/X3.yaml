@@ -1,0 +1,6 @@
+# Kalibrasi Poco X3 (papan catur). mm per px di domain gambar asli.
+camera: X3
+resolusi: native
+mm_per_px: 0.05618
+metode: papan catur
+tanggal: 2026-11-21
