@@ -1,4 +1,4 @@
-"""Laporan metrik lawan GT (pin gauge).
+"""Laporan metrik lawan GT (penggaris).
 
 Skor di CSV sudah dihitung lawan GT baru langsung (lihat scoring.py),
 jadi tidak ada langkah hitung ulang. Modul ini hanya mengagregat

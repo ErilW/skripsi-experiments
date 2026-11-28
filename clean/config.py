@@ -24,7 +24,8 @@ RESULTS_DIR = ROOT / "results"
 LOGS_DIR = ROOT / "logs"
 GT_FILE = DATA_DIR / "gt_new.txt"
 
-# --- Ground truth (mm). Satu-satunya GT yang dipakai = pin gauge,
+# --- Ground truth (mm). Satu-satunya GT yang dipakai = penggaris,
+# KOREKSI Eril 28 Nov 2026: GT dari penggaris, BUKAN pin gauge.
 # 27 Nov 2026 (ketikan Eril). GT lama (jangka sorong) DILUPAKAN
 # (perintah Eril 27 Nov 2026, 19:18 WIB) — jangan dipakai lagi.
 # Angka di sini HARUS sama dengan data/gt_new.txt (dicek fetch_data.py).

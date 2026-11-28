@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ringkasan hasil: tabel Bias/MAE/SD/MaxAE lawan GT baru (pin gauge).
+"""Ringkasan hasil: tabel Bias/MAE/SD/MaxAE lawan GT baru (penggaris).
 
 ATURAN LAPORAN (keputusan Eril 27 Nov 2026): angka dilapor PER KAMERA,
 tidak pernah pooled. Script ini juga TIDAK PERNAH menampilkan angka
@@ -92,7 +92,7 @@ def main():
           f"(varian {args.varian})")
 
     agg = table_per_camera(rows, args.varian)
-    print(f"\n===== PER KAMERA (varian {args.varian}, GT pin gauge) =====")
+    print(f"\n===== PER KAMERA (varian {args.varian}, GT penggaris) =====")
     cur_cam = None
     for (kam, model, tier, skala), m in sorted(agg.items()):
         if kam != cur_cam:
