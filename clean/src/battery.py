@@ -14,11 +14,6 @@ stagnan. GT tidak pernah masuk ke pemilihan.
 import cv2, numpy as np, json, os
 from scipy.interpolate import CubicSpline
 from scipy.optimize import minimize
-
-try:  # dipakai sebagai src.battery (package) ...
-    from .scale_params import battery_kernel_params, odd_kernel
-except ImportError:  # ... atau sebagai modul top-level battery (src/ di sys.path)
-    from scale_params import battery_kernel_params, odd_kernel
 def bilinear(img, xs, ys):
     h, w = img.shape
     x0 = np.floor(xs).astype(int); y0 = np.floor(ys).astype(int)
@@ -37,12 +32,8 @@ def kasa(pts):
     cx, cy, c = sol
     return cx, cy, np.sqrt(max(c + cx ** 2 + cy ** 2, 0.0))
 
-def segment_crop(gray, offset=0, scale=1.0):
-    """Segmentasi lubang di satu crop. scale = faktor upscale gambar ini
-    vs RAW (1.0 RAW, 2/3/4 SR/Bicubic); kernel blur di-scale (audit
-    pasca-SR 30 Nov 2026). scale=1.0 = perilaku lama."""
-    kp = battery_kernel_params(scale)
-    blur = cv2.GaussianBlur(gray, (kp["blur_k"], kp["blur_k"]), 0)
+def segment_crop(gray, offset=0):
+    blur = cv2.GaussianBlur(gray, (5, 5), 0)
     otsu, _ = cv2.threshold(blur, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
     _, bw = cv2.threshold(blur, float(np.clip(otsu + offset, 1, 254)), 255, cv2.THRESH_BINARY)
     n, lab, stats, cent = cv2.connectedComponentsWithStats(bw, 8)
@@ -66,8 +57,8 @@ def segment_crop(gray, offset=0, scale=1.0):
                       'bbox': (x, y, w, h), 'label': i, 'lab': lab})
     return holes
 
-def comp_for_crop(gray, hole0, offset, scale=1.0):
-    holes = segment_crop(gray, offset, scale=scale)
+def comp_for_crop(gray, hole0, offset):
+    holes = segment_crop(gray, offset)
     if not holes:
         return None
     d = [np.hypot(h['cx'] - hole0['cx'], h['cy'] - hole0['cy']) for h in holes]
@@ -132,9 +123,8 @@ def zernike_points(gray, contour, N, stride=2):
         pts.append([xi + l * c * np.cos(phi), yi + l * c * np.sin(phi)])
     return np.array(pts) if pts else np.empty((0, 2))
 
-def canny_points(gray, hole, sigma, scale=1.0):
-    kp = battery_kernel_params(scale)
-    blur = cv2.GaussianBlur(gray, (kp["blur_k"], kp["blur_k"]), 0)
+def canny_points(gray, hole, sigma):
+    blur = cv2.GaussianBlur(gray, (5, 5), 0)
     med = float(np.median(blur))
     lo = max(0.0, (1 - sigma) * med); hi = min(255.0, (1 + sigma) * med)
     ed = cv2.Canny(blur, lo, hi)
@@ -176,35 +166,20 @@ def mcc_d(contour):
                    options={'xatol': 1e-3, 'fatol': 1e-3, 'maxiter': 400})
     return 2 * float(res.fun)
 
-def sweep_methods(gray, factor, kernel_scale=None):
-    """Sweep semua metode battery pada satu crop.
-
-    Args:
-        gray: crop grayscale.
-        factor: faktor upscale crop ini vs RAW (1.0 RAW, 2/3/4 SR/Bicubic).
-            Dipakai untuk toleransi RANSAC, ukuran patch Zernike, dan
-            offset spline (sudah benar sejak awal — semua dalam px crop).
-        kernel_scale: faktor scale KHUSUS untuk kernel blur/medianBlur
-            (audit pasca-SR 30 Nov 2026). None = sama dengan factor
-            (perilaku BENAR setelah perbaikan). Untuk reproduksi perilaku
-            LAMA (sebelum perbaikan) pada gambar upscale, isi 1.0.
-    """
-    if kernel_scale is None:
-        kernel_scale = factor
-    kp = battery_kernel_params(kernel_scale)
+def sweep_methods(gray, factor):
     rng = np.random.default_rng(42)
-    hole = max(segment_crop(gray, 0, scale=kernel_scale), key=lambda h: h['area'])
+    hole = max(segment_crop(gray, 0), key=lambda h: h['area'])
     S = {}
     S['LS_KONTUR'] = {s: 2 * kasa(hole['contour'][::s])[2] for s in [1, 2, 4, 8, 16]}
     S['RANSAC'] = {t: ransac_d(hole['contour'], t * factor, rng, hole['r'] * 2)
                    for t in [0.3, 0.5, 1.0, 2.0, 3.0]}
     swl, swr = {}, {}
     for sg in [0.1, 0.2, 0.33, 0.5]:
-        pts = canny_points(gray, hole, sg, scale=kernel_scale)
+        pts = canny_points(gray, hole, sg)
         swl[sg] = 2 * kasa(pts)[2] if len(pts) >= 20 else np.nan
         swr[sg] = ransac_d(pts, 1.0 * factor, rng, hole['r'] * 2) if len(pts) >= 20 else np.nan
     S['CANNY_LS'] = swl; S['CANNY_RANSAC'] = swr
-    blur = cv2.medianBlur(gray, kp["median_k"])
+    blur = cv2.medianBlur(gray, 5)
     sw = {}
     for dp in [1, 2]:
         for p2 in [10, 15, 20, 25, 30, 40]:
@@ -226,7 +201,7 @@ def sweep_methods(gray, factor, kernel_scale=None):
                           for t in [0.5, 1.0, 2.0]} if len(spts) >= 20 else {0.5: np.nan, 1.0: np.nan, 2.0: np.nan}
     swi, swc = {}, {}
     for off in [-10, -5, 0, 5, 10]:
-        comp = comp_for_crop(gray, hole, off, scale=kernel_scale)
+        comp = comp_for_crop(gray, hole, off)
         if comp is None:
             swi[off] = swc[off] = np.nan; continue
         x, y, w, h = comp['bbox']
@@ -255,7 +230,7 @@ BATTERY_METHODS = ["LS_KONTUR", "RANSAC", "CANNY_LS", "CANNY_RANSAC",
                    "HOUGH", "ZERNIKE_LS", "SPLINE_RANSAC", "MIC", "MCC"]
 
 
-def measure_battery(gray, factor, mm_per_px_swept, kernel_scale=None):
+def measure_battery(gray, factor, mm_per_px_swept):
     """Run the full stage-4 battery on one hole crop.
 
     Args:
@@ -265,15 +240,12 @@ def measure_battery(gray, factor, mm_per_px_swept, kernel_scale=None):
         mm_per_px_swept: mm per pixel IN THIS CROP's pixel domain
             (native scale / factor); used only by the stagnation
             criterion, exactly as in the mission battery.
-        kernel_scale: faktor scale untuk kernel blur/medianBlur
-            (audit pasca-SR 30 Nov 2026). None = sama dengan factor
-            (benar). Isi 1.0 untuk reproduksi perilaku lama.
 
     Returns:
         dict method -> (diameter_px_in_crop_domain, pick, status).
         Diameter may be NaN when a method fails on the crop.
     """
-    _hole, sweeps = sweep_methods(gray, factor, kernel_scale=kernel_scale)
+    _hole, sweeps = sweep_methods(gray, factor)
     out = {}
     for method in BATTERY_METHODS:
         sweep = sweeps[method]

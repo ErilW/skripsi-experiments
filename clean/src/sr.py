@@ -48,7 +48,7 @@ def upscale(bgr, model_name, scale, tier="", net=None, dev=None):
 
     Args:
         bgr: gambar input (BGR uint8), crop NATIVE (bukan hasil upscale).
-        model_name: RAW / BICUBIC / EDSR / HAT / Real-ESRGAN / VapSR.
+        model_name: RAW / BICUBIC / EDSR / HAT / Real-ESRGAN.
         scale: 2, 3, atau 4 (1 untuk RAW).
         tier: baseline/full (EDSR), S/M/L (HAT), "" (lainnya).
         net, dev: model yang sudah dimuat; bila None, dimuat di sini.
