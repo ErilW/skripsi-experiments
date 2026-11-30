@@ -83,12 +83,22 @@ def mic_diameter_px(mask, masksize, parabola):
     return float(peak_x + peak_y)
 
 
-def score_crop(gray, factor, mm_per_px):
+def score_crop(gray, factor, mm_per_px, kernel_scale=None):
     """Skor satu crop. Return dict varian -> diameter_px (domain crop).
+
+    Args:
+        gray: crop grayscale hasil SR/Bicubic/RAW.
+        factor: faktor upscale crop ini vs RAW (1, 2, 3, 4).
+        mm_per_px: mm per piksel kamera di domain gambar asli.
+        kernel_scale: faktor scale kernel blur/close (audit pasca-SR
+            30 Nov 2026). None = sama dengan factor (benar). Isi 1.0
+            untuk reproduksi perilaku LAMA.
 
     Raises ValueError bila segmentasi rute grid gagal (tidak ada komponen).
     """
-    holes0 = B.segment_crop(gray, 0)
+    if kernel_scale is None:
+        kernel_scale = factor
+    holes0 = B.segment_crop(gray, 0, scale=kernel_scale)
     if not holes0:
         raise ValueError("segment_crop(offset=0): tidak ada komponen lolos filter")
     hole0 = max(holes0, key=lambda h: h["area"])
@@ -96,7 +106,7 @@ def score_crop(gray, factor, mm_per_px):
     out["LS_KONTUR"] = 2.0 * float(B.kasa(hole0["contour"][::1])[2])
     sweep = {(mlab, para): {} for mlab, _ in MASKS for para in (False, True)}
     for off in OFFSETS:
-        comp = B.comp_for_crop(gray, hole0, off)
+        comp = B.comp_for_crop(gray, hole0, off, scale=kernel_scale)
         if comp is None:
             for key in sweep:
                 sweep[key][off] = float("nan")
@@ -112,7 +122,7 @@ def score_crop(gray, factor, mm_per_px):
             out[f"grid_{mlab}_{pname}_off{off}"] = float(d)
         pick, _ = B.pick_stagnan(sw, mm_per_px / factor, 0)
         out[f"pick_{mlab}_{pname}"] = float(sw[pick])
-    app = MICMOD.measure_hole_mic(gray)
+    app = MICMOD.measure_hole_mic(gray, scale=kernel_scale)
     if "error" in app:
         out["app_MIC"] = float("nan")
         out["_app_error"] = app["error"]
@@ -121,7 +131,8 @@ def score_crop(gray, factor, mm_per_px):
     return out
 
 
-def score_cell(input_dir, model, scale, tier="", output_csv=None, calib=None):
+def score_cell(input_dir, model, scale, tier="", output_csv=None, calib=None,
+               kernel_scale=None):
     """Skor satu sel (model x skala) dari folder crop hasil SR.
 
     Args:
@@ -134,6 +145,9 @@ def score_cell(input_dir, model, scale, tier="", output_csv=None, calib=None):
         calib: bila diisi, pakai kalibrasi ini untuk SEMUA crop
             (bukan dari nama file). Bila None, kalibrasi diambil
             dari nama file crop (kamera/resolusi).
+        kernel_scale: faktor scale kernel (audit pasca-SR 30 Nov 2026).
+            None = sama dengan scale (benar). Isi 1.0 untuk reproduksi
+            perilaku LAMA.
 
     Returns:
         (n_ok, n_error, n_missing, rows) — rows = list dict baris CSV.
@@ -165,7 +179,8 @@ def score_cell(input_dir, model, scale, tier="", output_csv=None, calib=None):
             n_error += 1
             continue
         try:
-            diameters = score_crop(gray, scale, mm_per_px)
+            diameters = score_crop(gray, scale, mm_per_px,
+                                   kernel_scale=kernel_scale)
         except Exception as e:  # noqa: BLE001 - catat lalu lanjut
             rows.append(_row(crop_id, kamera, resolusi, foto, lid, model,
                              tier, scale, "", "", float("nan"), float("nan"),

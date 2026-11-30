@@ -14,6 +14,11 @@ from typing import Dict, Optional, Tuple
 import cv2
 import numpy as np
 
+try:  # dipakai sebagai src.mic (package) ...
+    from .scale_params import mic_kernel_params
+except ImportError:  # ... atau sebagai modul top-level mic (src/ di sys.path)
+    from scale_params import mic_kernel_params
+
 
 def maximum_inscribed_circle(mask):
     """MIC dari mask biner. Kembalikan (cx, cy, radius_px) atau None."""
@@ -52,21 +57,30 @@ def maximum_inscribed_circle(mask):
     return cx + dx, cy + dy, radius
 
 
-def segment_hole_mask(gray_roi):
+def segment_hole_mask(gray_roi, scale=1.0):
     """Segmentasi siluet lubang di dalam satu ROI.
 
     Backlight: plat gelap, lubang terang. Otsu memisah keduanya;
     komponen terdekat pusat ROI = lubang target.
     Kembalikan mask uint8 terisi, atau None.
+
+    Args:
+        gray_roi: crop grayscale.
+        scale: faktor upscale gambar ini vs RAW (1.0 RAW, 2/3/4 SR/Bicubic).
+            Kernel blur/close dan ambang luas di-scale dengan faktor ini
+            (audit pasca-SR 30 Nov 2026: kernel tetap 5 px pada gambar 4x
+            mengecilkan mask dan MIC ~0,25 mm). scale=1.0 = perilaku lama.
     """
-    blur = cv2.GaussianBlur(gray_roi, (5, 5), 0)
+    kp = mic_kernel_params(scale)
+    blur = cv2.GaussianBlur(gray_roi, (kp["blur_k"], kp["blur_k"]), 0)
     _, binary = cv2.threshold(blur, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
     h, w = binary.shape
     if binary[h // 2, w // 2] == 0:
         binary = cv2.bitwise_not(binary)
     binary = cv2.morphologyEx(
         binary, cv2.MORPH_CLOSE,
-        cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)),
+        cv2.getStructuringElement(cv2.MORPH_ELLIPSE,
+                                  (kp["close_k"], kp["close_k"])),
     )
     n, labels, stats, centroids = cv2.connectedComponentsWithStats(
         (binary > 0).astype(np.uint8), connectivity=8
@@ -76,7 +90,7 @@ def segment_hole_mask(gray_roi):
     centre = np.array([w / 2.0, h / 2.0])
     best_label, best_dist = None, None
     for label in range(1, n):
-        if stats[label, cv2.CC_STAT_AREA] < 30:
+        if stats[label, cv2.CC_STAT_AREA] < kp["min_area"]:
             continue
         d = float(np.hypot(*(centroids[label] - centre)))
         if best_dist is None or d < best_dist:
@@ -86,12 +100,16 @@ def segment_hole_mask(gray_roi):
     return np.where(labels == best_label, 255, 0).astype(np.uint8)
 
 
-def measure_hole_mic(image, roi=None):
+def measure_hole_mic(image, roi=None, scale=1.0):
     """Ukur diameter MIC satu lubang.
 
     Args:
         image: frame penuh (BGR atau grayscale).
         roi: (x, y, w, h) di sekitar lubang, atau None = seluruh frame.
+        scale: faktor upscale gambar ini vs RAW (1.0 RAW, 2/3/4 SR/Bicubic).
+            Diteruskan ke segment_hole_mask agar kernel di-scale.
+            Diameter yang dikembalikan tetap dalam px domain gambar ini;
+            pemanggil mengonversi: d_mm = d_px / scale * mm_per_px.
 
     Returns:
         dict center_x, center_y, radius_px, diameter_px;
@@ -108,7 +126,7 @@ def measure_hole_mic(image, roi=None):
     if crop.size == 0:
         return {"error": "Empty ROI."}
     gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY) if crop.ndim == 3 else crop
-    mask = segment_hole_mask(gray)
+    mask = segment_hole_mask(gray, scale=scale)
     if mask is None:
         return {"error": "Hole silhouette not found in ROI."}
     result = maximum_inscribed_circle(mask)

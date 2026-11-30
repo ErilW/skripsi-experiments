@@ -1,7 +1,8 @@
 """Loader model SR (pretrained, CPU-first) — versi clean.
 
 Model final: EDSR (CNN), HAT (Transformer), Real-ESRGAN (GAN, bobot
-RealESRNet_x4plus = stage-1 L1 saja), + Bicubic + RAW.
+RealESRNet_x4plus = stage-1 L1 saja), VapSR (CNN penjaga tepi,
+MENGGANTI EDSR — keputusan Eril 30 Nov 2026), + Bicubic + RAW.
 Semua loader mengembalikan nn.Module yang menerima tensor [0,1] RGB
 dan mengembalikan tensor [0,1] RGB skala NATIVE (2x/3x/4x).
 Device: CUDA bila ada, kalau tidak CPU.
@@ -14,6 +15,8 @@ ATURAN MUAT:
   loader melakukan remap ke key kelas EDSR di sini.
 - HAT S/M/L = config dari config.HAT_CONFIGS; bobot key params_ema.
 - Real-ESRGAN HANYA 4x (tidak ada bobot x2/x3 resmi).
+- VapSR HANYA 4x (bobot VapSR_X4.pth, key params_ema, config dari
+  config.VAPSR_CONFIG; arsitektur di src/vendor/vapsr_arch.py).
 """
 import sys
 from pathlib import Path
@@ -287,6 +290,32 @@ def load_hat(weights_path, scale=4, tier="M"):
 
 
 # -------------------------------------------------------------- registry ----
+# ---------------------------------------------------------------- VapSR ---
+# vapsr_arch.py = salinan arsitektur zhoumumu/VapSR tanpa dependensi
+# BasicSR (lihat header file itu). Bobot key params_ema (yml resmi
+# options/test/VapSR_X4.yml). Pengganti EDSR (keputusan Eril 30 Nov 2026).
+def load_vapsr(weights_path, scale=4):
+    """VapSR x4 (pengganti EDSR). Skala HANYA 4."""
+    if scale != 4:
+        raise ValueError("VapSR hanya punya bobot x4 terverifikasi. "
+                         "Pakai --scale 4.")
+    from vapsr_arch import vapsr  # noqa: F401  (sys.path vendor di atas)
+    cfg = config.VAPSR_CONFIG
+    net = vapsr(num_in_ch=3, num_out_ch=3, scale=4,
+                num_feat=cfg["num_feat"], num_block=cfg["num_block"],
+                d_atten=cfg["d_atten"])
+    ckpt = _torch_load(weights_path)
+    if isinstance(ckpt, dict):
+        state = ckpt.get("params_ema", ckpt.get("params"))
+    else:
+        state = ckpt
+    if state is None:
+        raise ValueError(f"Checkpoint VapSR tidak punya params_ema/params: "
+                         f"{weights_path}")
+    net.load_state_dict(state, strict=True)
+    return net
+
+
 def _weights_path(model, tier, scale):
     """Path bobot lokal; error jelas bila belum diunduh."""
     rel = config.WEIGHT_FILES.get((model, tier, scale))
@@ -306,8 +335,8 @@ def load_model(name, tier="", scale=4):
     """Muat satu model SR (nama di config.MODELS, tanpa RAW/BICUBIC).
 
     Args:
-        name: EDSR / HAT / Real-ESRGAN.
-        tier: baseline/full (EDSR), S/M/L (HAT), "" (Real-ESRGAN).
+        name: EDSR / HAT / Real-ESRGAN / VapSR.
+        tier: baseline/full (EDSR), S/M/L (HAT), "" (Real-ESRGAN/VapSR).
         scale: 2, 3, atau 4 (bobot native).
 
     Mengembalikan (model, device). Model sudah eval() dan di device.
@@ -329,6 +358,10 @@ def load_model(name, tier="", scale=4):
         if scale != 4:
             raise ValueError("Real-ESRGAN hanya punya bobot x4 resmi.")
         net = load_realesrgan(_weights_path(name, "", 4), 4)
+    elif name == "VapSR":
+        if scale != 4:
+            raise ValueError("VapSR hanya punya bobot x4 terverifikasi.")
+        net = load_vapsr(_weights_path(name, "", 4), 4)
     else:
         raise ValueError(f"Model SR tidak dikenal: {name}")
     dev = device()

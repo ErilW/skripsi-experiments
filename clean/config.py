@@ -54,7 +54,10 @@ N_CROPS_TOTAL = 286
 # --- Model final (keputusan Eril 26 Nov 2026) ---
 # Satu wakil terbaik per keluarga + RAW + Bicubic. Scope = komparasi
 # pretrained, tanpa fine-tuning.
-MODELS = ["RAW", "BICUBIC", "EDSR", "HAT", "Real-ESRGAN"]
+# KOREKSI 30 Nov 2026 (keputusan Eril 17:15 WIB): VapSR (CNN
+# PSNR-oriented, penjaga tepi) MENGGANTI EDSR sebagai wakil CNN.
+# HAT dan Real-ESRGAN TIDAK diganti; hasil EDSR lama TIDAK disentuh.
+MODELS = ["RAW", "BICUBIC", "EDSR", "HAT", "Real-ESRGAN", "VapSR"]
 
 # Skala yang diuji. HANYA 2x, 3x, 4x. 8x/16x DILARANG (perintah Eril
 # 27 Nov 2026, 21:04 WIB): cascade = double run, tidak benar, butuh
@@ -76,6 +79,8 @@ TIERS = {
     "Real-ESRGAN": {"": [4]},
     "BICUBIC": {"": [2, 3, 4]},
     "RAW": {"": [1]},
+    # VapSR HANYA 4x (bobot resmi X4 saja yang terverifikasi SHA).
+    "VapSR": {"": [4]},
 }
 
 # --- Link download ---
@@ -222,6 +227,25 @@ LINKS = {
         "status": "unverified",
         "note": "Stage-1 net (RealESRNet) resmi hanya ada x4. Real-ESRGAN HANYA jalan di 4x.",
     },
+    # --- VapSR x4 (pengganti EDSR, keputusan Eril 30 Nov 2026) ---
+    # VapSR (Zhou et al. 2022, arXiv:2204.08334): CNN PSNR-oriented
+    # penjaga tepi, 342K params. Bobot X4 di root repo resmi GitHub.
+    # URL unduhan = file Drive "VapSR_X4.pth" (diunggah 30 Nov 2026,
+    # anyone-with-link reader) — dipakai fetch_data.py --weights.
+    # SHA terverifikasi 30 Nov 2026: file Drive ini SHA-nya cocok
+    # dengan file resmi GitHub (fa6b84a1...8ea0, 2896561 byte).
+    # Mirror resmi (bila Drive tidak bisa dijangkau):
+    # https://raw.githubusercontent.com/zhoumumu/VapSR/main/VapSR_X4.pth
+    "vapsr_x4": {
+        "url": "https://drive.google.com/uc?id=1w1LpAmcxpmMjiuoZkSOCY5lgmPwFHp1i&export=download",
+        "dest": "VapSR_X4.pth",
+        "status": "verified",
+        "sha256": "fa6b84a174d8994eaaaa38156c9d751109b27c833bceeeb6018523e4d8a48ea0",
+        "size": 2896561,
+        "note": "VapSR mengganti EDSR (keputusan Eril 30 Nov 2026). "
+                "Hanya x4; bobot x2/x3 tidak dipakai di sini. "
+                "Mirror: raw.githubusercontent.com/zhoumumu/VapSR/main/VapSR_X4.pth",
+    },
 }
 
 # Bobot lokal per (model, tier, skala) — path relatif ke data/models/.
@@ -237,6 +261,7 @@ WEIGHT_FILES = {
     ("HAT", "M", 4): "HAT_SRx4_ImageNet-pretrain.pth",
     ("HAT", "L", 4): "HAT-L_SRx4_ImageNet-pretrain.pth",
     ("Real-ESRGAN", "", 4): "RealESRNet_x4plus.pth",
+    ("VapSR", "", 4): "VapSR_X4.pth",
 }
 
 # Arsitektur HAT per tier (dari paper Chen et al. 2023 + fastforks).
@@ -260,3 +285,9 @@ EDSR_CONFIGS = {
     "full": {"n_resblocks": 32, "n_feats": 256, "res_scale": 0.1,
              "params_M": 43.1},
 }
+
+# Arsitektur VapSR x4 (dari options/test/VapSR_X4.yml repo resmi
+# zhoumumu/VapSR; dipakai load_vapsr() di src/models.py).
+# Pengganti EDSR (keputusan Eril 30 Nov 2026). Hanya x4.
+VAPSR_CONFIG = {"num_feat": 48, "num_block": 21, "d_atten": 64,
+                "params_M": 0.342}

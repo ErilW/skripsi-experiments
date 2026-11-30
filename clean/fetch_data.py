@@ -191,7 +191,8 @@ def fetch_weights():
     ok_all = True
     for key in ("edsr_baseline_x2", "edsr_baseline_x3", "edsr_baseline_x4",
                 "edsr_full_x2", "edsr_full_x3", "edsr_full_x4",
-                "hat_S_x4", "hat_M_x4_imagenet", "realesrgan_x4"):
+                "hat_S_x4", "hat_M_x4_imagenet", "realesrgan_x4",
+                "vapsr_x4"):
         link = config.LINKS[key]
         if link["status"] != "verified" or not link.get("url"):
             print(f"  SKIP {key}: tidak terverifikasi")
@@ -261,17 +262,37 @@ def check_consistency():
 
 
 def check_status():
-    """Cek apa yang sudah ada / kurang (tanpa mengunduh)."""
+    """Cek apa yang sudah ada / kurang (tanpa mengunduh).
+
+    Bobot yang SHA-nya dikenal di config.LINKS ikut dicek SHA-nya
+    (bukan cuma keberadaan file) — file yang SHA-nya salah dilaporkan
+    KURANG/SHA SALAH supaya fetch_data.py --weights mengunduh ulang.
+    """
     print("== Status data/ ==")
     have = sum(len(list((config.PLAT_DIR / c).glob("*.png")))
                for c in config.CAMERAS)
     print(f"  crop: {have}/{config.N_CROPS_TOTAL}")
+    sha_by_dest = {link["dest"]: link["sha256"]
+                   for link in config.LINKS.values()
+                   if link.get("status") == "verified"
+                   and link.get("sha256") and link.get("dest")}
     weights_ok = True
     for (model, tier, scale), rel in sorted(config.WEIGHT_FILES.items()):
         p = config.MODELS_DIR / rel
         tag = f"{model} {tier or '-'} x{scale}"
-        print(f"  bobot {tag:22s} {'ADA' if p.exists() else 'KURANG'}  {rel}")
-        weights_ok = weights_ok and p.exists()
+        if not p.exists():
+            print(f"  bobot {tag:22s} KURANG  {rel}")
+            weights_ok = False
+            continue
+        expect_sha = sha_by_dest.get(rel)
+        if expect_sha is None:
+            print(f"  bobot {tag:22s} ADA (SHA tidak dikenal)  {rel}")
+            continue
+        if sha256_of(p) == expect_sha:
+            print(f"  bobot {tag:22s} ADA + SHA cocok  {rel}")
+        else:
+            print(f"  bobot {tag:22s} ADA tapi SHA SALAH  {rel}")
+            weights_ok = False
     check_consistency()
     return have == config.N_CROPS_TOTAL and weights_ok
 
