@@ -229,7 +229,8 @@ terverifikasi via Contents API — 6 file ada, isi cocok):
   Contents API: LAPORAN_AKHIR.md, lapis1/3_measurements.csv, dll. ada).
 - Drive folder test-teknik-10-paper (`1viAIEgEDnC11jLe_aS0dAXab4QpX6eIg`),
   terverifikasi via files.list (7 file ada):
-  - `LAPORAN_calib_layers.md` — ID `19PID_cW8BOz4wz7iZpzTOK6VIxvTtELu`
+  - `LAPORAN_calib_layers.md` — ID `19cyt8_OA1jR46kPC4kCZBx-7gzxVgXJH`
+    (versi final; ID lama `19PID...` sudah dihapus dan diganti)
   - `lapis1_measurements.csv` — ID `1vZpHguhWIcfXyKFRJKVMJkZFTUs-gqQd`
   - `lapis3_measurements.csv` — ID `1PTVkQLHgMIouMXlQBluzfxBl1iUBfA40`
   - `lapis3_homography.csv` — ID `1uNsukwOgk6cXYjyTVQhSOP_owvta4FqU`
