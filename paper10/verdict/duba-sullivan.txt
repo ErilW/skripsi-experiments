@@ -1,0 +1,478 @@
+      Nondestructive Testing and Evaluation
+
+
+
+
+      ISSN: 1058-9759 (Print) 1477-2671 (Online) Journal homepage: www.tandfonline.com/journals/gnte20
+
+
+
+
+Using 2.5D super-resolution to improve ﬂaw
+detection in metal additive manufacturing parts
+
+Haley Duba-Sullivan , Obaidullah Rahman , Venkatakrishnan Singanallur &
+Amirkoushyar Ziabari
+
+To cite this article: Haley Duba-Sullivan , Obaidullah Rahman , Venkatakrishnan Singanallur
+& Amirkoushyar Ziabari (24 May 2026): Using 2.5D super-resolution to improve ﬂaw
+detection in metal additive manufacturing parts, Nondestructive Testing and Evaluation, DOI:
+10.1080/10589759.2026.2672578
+
+To link to this article: https://doi.org/10.1080/10589759.2026.2672578
+
+
+
+
+       © 2026 The Author(s). Published by Informa
+       UK Limited, trading as Taylor & Francis
+       Group.
+
+       Published online: 24 May 2026.
+
+
+
+       Submit your article to this journal
+
+
+
+       Article views: 155
+
+
+
+       View related articles
+
+
+
+       View Crossmark data
+
+
+
+
+                     Full Terms & Conditions of access and use can be found at
+            https://www.tandfonline.com/action/journalInformation?journalCode=gnte20
+NONDESTRUCTIVE TESTING AND EVALUATION
+https://doi.org/10.1080/10589759.2026.2672578
+
+
+
+
+Using 2.5D super-resolution to improve flaw detection in
+metal additive manufacturing parts
+Haley Duba-Sullivana, Obaidullah Rahmanb, Venkatakrishnan Singanallurc*
+and Amirkoushyar Ziabarib
+a
+  Cyber Resilience and Intelligence Division, Oak Ridge National Laboratory, Oak Ridge, TN, USA;
+b
+  Electrification and Energy Infrastructures Division, Oak Ridge National Laboratory, Oak Ridge, TN, USA;
+c
+  FaST Division, KLA, Chennai, India
+
+
+    ABSTRACT                                                                                            ARTICLE HISTORY
+    Industrial X-ray computed tomography (XCT) enables non-destructive                                  Received 16 February 2026
+    inspection of additively manufactured (AM) parts, but high-resolution                               Accepted 3 May 2026
+    scanning requires long acquisition times and significant computational                              KEYWORDS
+    resources, limiting throughput in production environments. Super-                                   X-ray CT; additive
+    resolution techniques can recover high-resolution information from                                  manufacturing; super-
+    low-resolution scans, but existing methods face a trade-off between                                 resolution; flaw detection
+    2D approaches that ignore inter-slice information and 3D methods
+    that are computationally prohibitive for practical deployment. To
+    address this trade-off, we propose a 2.5D deep learning-based super-
+    resolution approach that uses seven neighbouring low-resolution
+    slices to super-resolve the centre slice. This work evaluates the method
+    on real XCT scans of steel AM parts, comparing reconstruction quality
+    and flaw detection performance of 2D, 2.5D, and 3D ESRGAN-based
+    super-resolution methods. Results demonstrate that 2.5D super-
+    resolution significantly improves detection of small, process-induced
+    flaws (e.g. porosity) compared to 2D methods, while avoiding the
+    prohibitive computational burden of full 3D approaches. These find­
+    ings provide initial evidence of 2.5D super-resolution as a practical,
+    deployable solution for improving flaw detection in high-throughput
+    industrial XCT inspection.
+
+
+
+1. Introduction
+Non-destructive inspection of additively manufactured (AM) parts is critical due to the
+possibility of process-induced porosity and other internal flaws that can compromise struc­
+tural integrity and performance [1,2]. AM components can be evaluated using a variety of
+non-destructive techniques, including X-ray computed tomography (XCT), ultrasonic test­
+ing, and electromechanical impedance-based methods [3]. Among these, XCT is uniquely
+suited for high-resolution and precise volumetric characterisation of internal flaws such as
+porosity and lack-of-fusion features, making it a critical tool for inspection of metal AM parts.
+
+CONTACT Haley Duba-Sullivan       sullivanhe@ornl.gov; Amirkoushyar Ziabari                      ziabariak@ornl.gov
+*This work was done when the author was at Oak Ridge National Laboratory.
+© 2026 The Author(s). Published by Informa UK Limited, trading as Taylor & Francis Group.
+This is an Open Access article distributed under the terms of the Creative Commons Attribution License (http://creativecommons.org/
+licenses/by/4.0/), which permits unrestricted use, distribution, and reproduction in any medium, provided the original work is properly
+cited. The terms on which this article has been published allow the posting of the Accepted Manuscript in a repository by the author(s) or
+with their consent.
+2      H. DUBA-SULLIVAN ET AL.
+
+
+   The resolution of an XCT reconstruction is fundamentally determined by the voxel
+size, which depends on the geometric magnification of the imaging system for a fixed
+detector pixel pitch. However, achieving high-resolution (HR) scans of metal AM parts
+presents significant challenges. Scanning thicker and more complex parts requires high-
+energy X-ray sources for adequate beam penetration, which increases the spot size,
+thereby reducing resolution and introducing artefacts. Additionally, large objects may
+not fit within the field of view, requiring multiple stitched scans that are time-consuming,
+labour-intensive, and costly. While smaller voxels yield higher resolution reconstruc­
+tions, they require finer detector sampling, which increases scan time, computational
+cost, and data storage requirements. Conversely, performing scans at lower resolutions
+through reduced geometric magnification or detector binning speeds up the measure­
+ment and reconstruction, and improves signal-to-noise ratio but sacrifices spatial detail
+[2]. These trade-offs limit the precision of flaw detection, particularly in industrial
+settings where hundreds of parts require rapid and cost-efficient characterisation.
+   Super-resolution (SR) techniques can help overcome these challenges by enhancing
+the resolution of reconstructed volumes post-acquisition [4]. By applying SR to low-
+resolution (LR) reconstructions, HR flaw detection can be maintained while benefiting
+from faster scans, reduced computational burden, lower noise, and decreased sample
+radiation exposure. However, existing deep learning-based SR methods for XCT face
+inherent limitations. 2D methods process each slice independently, discarding valuable
+inter-slice information that could improve reconstruction quality [5]. 3D methods
+leverage the full volumetric context but incur substantial computational costs, increasing
+memory requirements by over 1000% [6], making them impractical for many industrial
+applications where inspection throughput and hardware constraints are primary
+concerns.
+   In industrial inspection settings, the key challenge is not only reconstruction fidelity,
+but achieving sufficient flaw detectability within strict throughput constraints. Methods
+that require excessive memory or computational resources, even if technically superior,
+are unlikely to be adopted in production environments. Furthermore, improvements in
+conventional image quality metrics (e.g. PSNR) do not necessarily translate to improved
+inspection; the critical measure of success is whether small, process-induced flaws can be
+detected more reliably and consistently. Accordingly, this work evaluates SR methods in
+terms of flaw detection performance on real AM components.
+   To address these limitations, we previously proposed a 2.5D SR approach that
+incorporates multi-slice information while preserving computational efficiency by
+using a small neighbourhood of adjacent slices to super-resolve the centre slice [6]. By
+incorporating limited through-plane context while preserving a computational profile
+similar to 2D processing, this approach enables improved reconstruction of small,
+localised flaws without the practical limitations of full 3D models. Our previous work
+demonstrated the effectiveness of 2.5D SR on synthetic XCT data generated from CAD
+models of low-density aluminium AM parts. However, that study was limited to simu­
+lated data and did not evaluate performance on real XCT measurements, which may
+exhibit additional noise, artefacts, and variability; as a result, its applicability to real-
+world industrial inspection remained uncertain.
+   In this work, we extend the evaluation to real XCT scans of dense metal AM
+components made of 316 L (steel), representing a more challenging and practically
+                                                   NONDESTRUCTIVE TESTING AND EVALUATION          3
+
+
+relevant inspection setting. 316 L stainless steel is widely used in AM for aerospace,
+medical, and energy applications [7], and presents a representative level of X-ray attenua­
+tion and beam hardening for industrial inspection. We compare 2D, 2.5D, and 3D
+ESRGAN-based SR methods [8], evaluating both reconstruction quality and flaw detec­
+tion performance. The results show that 2.5D SR provides a favourable balance between
+detection capability and computational cost, improving the reconstruction of small flaws
+while avoiding the substantial memory and computational overhead associated with full
+3D approaches.
+
+
+2. Method
+The proposed 2.5D SR framework is designed to incorporate limited volumetric context
+for accurate reconstruction of small flaws while maintaining the computational efficiency
+required for practical XCT deployment. As illustrated in Figure 1, instead of processing
+a single LR slice, we input the centre slice together with its six nearest neighbours (three
+on each side) and super-resolve only the centre slice. This design captures local inter-slice
+continuity inherent to XCT volumes while preserving a computational profile similar to
+2D processing, avoiding the substantial memory and computational cost associated with
+full 3D models. After applying 2.5D SR in the axial plane, we perform 1D linear
+interpolation along the z-axis to achieve isotropic resolution.
+   Using a compact neighbourhood of adjacent slices allows the network to exploit local
+volumetric structure without incurring the overhead of full 3D convolution. Prior work
+in 2.5D CT reconstruction and volumetric image analysis has shown that incorporating
+a small number of neighbouring slices (e.g. 5–7) captures most of the useful through-
+plane context, with diminishing returns as the neighbourhood size increases [9].
+Accordingly, we adopt a seven-slice input, which provides sufficient contextual coverage
+for localised flaw reconstruction while maintaining computational efficiency.
+   We use ESRGAN [8], a state-of-the-art GAN-based super-resolver, as the backbone of
+the 2D, 2.5D, and 3D SR networks. ESRGAN was selected based on its reported
+
+
+
+
+Figure 1. Overview of the 2.5D super-resolution pipeline. Top: seven neighbouring low-resolution
+slices are input to the network, which super-resolves the centre slice. Bottom: the resulting super-
+resolved volume (left) undergoes 1D interpolation along the z-axis (right) to produce an isotropic
+high-resolution volume.
+4          H. DUBA-SULLIVAN ET AL.
+
+
+Table 1. Comparison of model size and memory usage for 2D, 2.5D, and 3D ESRGAN architectures.
+                                                Value                    Percent Increase Over 2D
+    Metric                           2D          2.5D          3D         2.5D             3D
+    Number of Parameters         31,193,930   31,197,386   124,151,050   0.01%          298.00%
+    Max. Memory Allocated (GB)     6.2007       6.2010       75.8162     0.005%        1,122.70%
+
+
+
+performance in previous literature [10,11], as well as its demonstrated ability to outper­
+form other baseline SR methods in our prior work [6]. The 2.5D network is derived
+directly from the 2D architecture, with the only modification being the first convolu­
+tional layer, which is expanded to accept seven input channels. The 3D network replaces
+all 2D convolutional layers with 3D counterparts. This design allows the model to
+incorporate local volumetric context while preserving the structure of the underlying
+2D backbone.
+   The 2D, 2.5D, and 3D SR networks are trained using the ESRGAN loss function,
+which combines voxel-wise L1 loss, perceptual loss computed from VGG-19 [12] fea­
+tures, and adversarial loss. Training patches of size c � 128 � 128 are extracted with an
+in-plane stride of 64 voxels where c ¼ 1 for 2D, c ¼ 7 for 2.5D, and c ¼ 128 for 3D.
+ESRGAN uses a deep generator built from 23 Residual-in-Residual Dense Blocks paired
+with a relativistic discriminator. All networks were trained for 100 epochs using Adam
+with learning rate 1 � 10 4 , batch size 8, and parameters β1 ¼ 0:9, β2 ¼ 0:999.
+   Table 1 compares the number of trainable parameters and memory usage across the
+2D, 2.5D, and 3D architectures. These results demonstrate that extending ESRGAN from
+2D to 2.5D introduces a negligible increase in both the number of parameters (0.01%)
+and memory usage (0.005%). In contrast, extending to a 3D architecture results in
+a substantial increase in computational cost, with the number of parameters increasing
+by nearly 300% and memory usage by over 1000%. This highlights that the 2.5D
+formulation preserves the efficiency of 2D processing while incorporating useful volu­
+metric context.
+
+
+3. Experimental setup
+The 2D, 2.5D, and 3D SR networks are trained on a pair of low- and high-resolution
+volumes generated from XCT scans of a 316 L steel AM sample and tested on a scan of
+a different 316 L steel AM sample.1 Both samples were fabricated via laser powder bed
+fusion; full fabrication and design details are in [13]. 316 L stainless steel is widely used
+in AM for aerospace, medical, and energy applications, making it a representative
+material for industrial inspection validation. The XCT detector size was 1456 � 1840
+pixels, with each pixel measuring 0.127 mm � 0.127 mm. Source to iso-center and
+source to detector distances were 110.039 mm and 808.767 mm respectively, yielding
+a voxel size of 17.28 μ m.
+   For both samples, the HR reference volumes were generated with a dense-view scan of
+2,132 views using MBIR (model-based iterative reconstruction) [14,15] with beam hard­
+ening correction [16]. These scans required approximately 1.2 hours of acquisition time
+and 3–4 hours of reconstruction time on a 2-GPU system. The long acquisition time
+reflects the fundamental requirements of high-fidelity dense metal XCT. For an object
+                                                NONDESTRUCTIVE TESTING AND EVALUATION         5
+
+
+that fully occupies the detector field of view, the Nyquist-Shannon sampling criterion
+requires the number of projection views to match the number of detector columns (1840
+for the detector used). Additionally, the high X-ray attenuation of dense metal AM parts
+necessitates per-view image averaging or longer exposure times to achieve sufficient
+signal-to-noise ratio for reliable detection of small flaws, further increasing total scan
+duration.
+   The LR sinogram was generated by binning the detector (projection) data by 4�,
+which results in 4� larger detector pixel size and, in turn, reconstruction volumes with
+voxel sizes of 69.12 μ m. The LR input volumes were generated with sparse-view scans of
+147 views using FDK (Feldkamp-Davis-Kress) [17] with no beam hardening correction,
+requiring under 10 minutes of acquisition time and 10–15 seconds of reconstruction
+time. We note that, for dense metal XCT, this represents a substantial acceleration
+relative to the 1.2-hour HR reference scan. Due to the the sampling and SNR require­
+ments of dense metal XCT, further reductions would likely sacrifice a level of detail that is
+difficult to recover for reliable characterisation of dense metal AM components [13,18],
+though evaluating more aggressive acquisition strategies remains an interesting direction
+for future work. It should also be noted that the SR network is being trained to remove
+artefacts such as beam hardening in addition to super-resolving the LR input, making it
+well suited for challenging AM cases.
+
+
+4. Results
+Figure 2 shows (a) axial and (b) coronal slices of the XCT reconstructions of the test
+sample. The LR FDK reconstructions lack the detail necessary to resolve small flaws
+visible in the HR MBIR reference reconstructions. The 2D SR method recovers some
+detail but misses several small flaws (orange arrows) and produces inter-slice blurring
+artefacts (pink oval). In contrast, 2.5D SR successfully reconstructs these small flaws
+(green arrows) with sharper boundaries that more closely match the reference. While 3D
+SR also detects many flaws, memory constraints prohibit super-resolving the entire
+volume at once; visible grid artefacts (pink ovals) arise as a result of stitching smaller sub-
+volumes together.
+   A primary motivation for this work is to improve the ability to accurately detect flaws
+from the super-resolved XCT reconstructions, as missed porosity can lead to premature
+part failure in service. To quantify detection performance, flaws were segmented from
+each reconstruction using a Laplacian of Gaussian filter, followed by hysteresis thresh­
+olding, connected component labelling, and morphological refinement; full details are in
+[19]. The same pipeline was applied to all reconstructions for fair comparison. Detected
+flaws were matched to HR reference segmentations by centroid proximity, yielding true
+positives (TP); unmatched detections and reference flaws are counted as false positives
+                                                              TP               TP
+(FP) and false negatives (FN), respectively. Precision (TPþFP     ), recall (TPþFN ), and their
+harmonic mean (F1-score) are reported.
+   Figure 3 shows the resulting segmentation maps, with detected flaws highlighted in
+red. The top row displays full axial slices, while the bottom row shows magnified regions
+corresponding to the cropped area from Figure 2(a). Visually, 2D SR misses several small
+flaws throughout the volume, while 2.5D SR captures small flaws that 2D SR fails to
+detect (green vs. orange arrows). The 3D SR method detects many of the same flaws as
+6       H. DUBA-SULLIVAN ET AL.
+
+
+
+
+Figure 2. (a) Axial and (b) coronal slice comparison of test XCT reconstructions (left to right): hr
+reference (MBIR), LR standard (FDK), 2D SR, 2.5D SR, and 3D SR. Top rows show full slices; bottom rows
+show magnified regions (teal dashed box). Orange arrows indicate flaws missed by 2D SR, green
+arrows indicate flaws successfully reconstructed by 2.5D SR, and pink ovals highlight grid artefacts
+from sub-volume stitching in 3D SR and inter-slice blurring in 2D SR (coronal view).
+
+
+
+
+Figure 3. Flaw segmentation comparison of XCT reconstructions. Top row: full axial slices showing
+grayscale hr reference and binary segmentation masks for (left to right) hr reference, 2D SR, 2.5D SR,
+and 3D SR. Bottom row: magnified regions corresponding to the cropped area from Figure 2(a). Red
+regions indicate detected flaws. Orange arrows point to the flaws missed by 2D SR; green arrows point
+to the flaws captured by 2.5D and 3D SR. The 2.5D SR segmentation closely matches the hr reference.
+                                                    NONDESTRUCTIVE TESTING AND EVALUATION            7
+
+
+
+
+Figure 4. Flaw detection performance as a function of effective flaw diameter for 2D SR (blue), 2.5D SR
+(green), and 3D SR (orange). The 2.5D SR method outperforms 2D SR across most flaw sizes, with 3D SR
+achieving the highest overall performance.
+
+
+2.5D SR, but also misses some smaller flaws (orange arrows), likely due to the grid
+artefacts introduced during sub-volume stitching seen in the pink ovals in Figure 2.
+Overall, the 2.5D SR segmentation closely matches the HR reference, demonstrating its
+effectiveness in preserving flaw information critical for quality inspection.
+   Figure 4 presents precision, recall, and F1-score as a function of effective flaw
+diameter. Overall, 3D SR achieves the highest recall and F1-score, with a more significant
+impact on recall than precision. The 2.5D SR method consistently outperforms 2D SR
+across most flaw sizes, also with a more notable improvement in recall. This supports the
+conclusion that 2.5D SR enables more accurate flaw detection than 2D SR, particularly
+for small flaws that are often the most challenging to identify. Flaw size accuracy follows
+a similar trend, with mean absolute size errors of 18.07, 10.70, and 9.04 μ m for 2D, 2.5D,
+and 3D SR, respectively, confirming that 2.5D SR improves both detectability and
+dimensional fidelity.
+   To complement the detection-based evaluation, we also report conventional image-
+quality metrics relative to the HR reference reconstruction. Specifically, we compute the
+volumetric peak signal-to-noise ratio (PSNR) for each method. The 2D, 2.5D, and 3D SR
+methods achieve PSNR values of 42.19 dB, 42.34 dB, and 46.17 dB, respectively. These
+results are consistent with the detection-based evaluation, with 3D SR achieving the
+highest overall performance and 2.5D SR providing a modest improvement over the 2D
+baseline. However, the improvement in PSNR between 2D and 2.5D SR is relatively small
+compared to the observed gains in flaw detection performance. This indicates that
+conventional pixel-wise metrics may under-represent improvements in the reconstruc­
+tion of small, localised flaw structures that are critical for inspection tasks. This highlights
+the importance of task-based evaluation for super-resolution in XCT, addressing a gap in
+prior work that has largely relied on conventional image-quality metrics without directly
+assessing flaw detectability.
+   Critically, the performance gains of 2.5D SR come with minimal computational
+overhead, increasing the memory allocation by only 0.005%, while 3D SR increases
+memory allocation by over 1000% [6]. This makes 2.5D SR an attractive middle ground
+for industrial deployment, achieving most of the flaw detection improvement of 3D SR
+while preserving the computational efficiency of 2D methods.
+8       H. DUBA-SULLIVAN ET AL.
+
+
+5. Conclusion
+This work proposes and validates a 2.5D super-resolution (SR) deep learning-based frame­
+work for enhancing industrial XCT inspection of dense metal additive manufacturing
+components from real measurements of 316 L (steel). The results demonstrate that 2.5D SR
+outperforms conventional 2D SR in both reconstruction quality and flaw detection per­
+formance. While 3D SR achieves the highest detection performance, it increases memory
+requirements by over 1000% and introduces grid artefacts due to sub-volume stitching. In
+contrast, 2.5D SR achieves comparable flaw detection with only 0.005% additional mem­
+ory, making it suitable for integration into high-throughput production inspection work­
+flows without requiring additional hardware resources. Combined with our prior work of
+super-resolving synthetic metal AM data [6], these results provide initial evidence of the
+effectiveness of 2.5D super-resolution on real XCT data from dense metal AM compo­
+nents; though further investigation across build parameters, flaw morphologies, and scan
+conditions remain an important future direction.
+   Overall, 2.5D SR enables improved detection of small, AM process-induced flaws
+while preserving the computational efficiency required for routine industrial XCT
+inspection.
+
+
+Note
+    1. No spatial overlap exists between the training and test data, as they are derived from distinct
+       AM samples.
+
+
+Author contributions
+CRediT: Haley Duba-Sullivan: Formal analysis, Investigation, Methodology, Software,
+Validation, Visualization, Writing – original draft, Writing – review & editing; Obaidullah
+Rahman: Formal analysis, Software, Writing – review & editing; Venkatakrishnan Singanallur:
+Supervision, Writing – review & editing; Amirkoushyar Ziabari: Conceptualization, Data cura­
+tion, Funding acquisition, Project administration, Resources, Supervision, Writing – review &
+editing.
+
+
+Disclosure statement
+No potential conflict of interest was reported by the author(s).
+
+
+Funding
+This manuscript has been authored by UT-Battelle, LLC, under contract DE-AC05-00OR22725
+with the US Department of Energy (DOE); research sponsored by the US Department of Energy,
+Office of Critical Minerals and Energy Innovation (CMEI), Advanced Materials and
+Manufacturing Technologies Office (AMMTO). The US government retains and the publisher,
+by accepting the article for publication, acknowledges that the US government retains a non­
+exclusive, paid-up, irrevocable, worldwide license to publish or reproduce the published form of
+this manuscript, or allow others to do so, for US government purposes. DOE will provide public
+access to these results of federally sponsored research in accordance with the DOE Public Access
+Plan (https://energy.gov/downloads/doe-public-access-plan).
+                                                 NONDESTRUCTIVE TESTING AND EVALUATION          9
+
+
+References
+ [1] Thompson A, Maskery I, Leach RK. X-ray computed tomography for additive man­
+     ufacturing: a review. Meas SciTechnol. 2016;27(7):072001. doi: 10.1088/0957-0233/27/
+     7/072001
+ [2] Baek J, Pineda AR, Pelc NJ. To bin or not to bin? The effect of CT system limiting resolution
+     on noise and detectability. Phys Med Biol. 2013;58(5):1433. doi: 10.1088/0031-9155/58/5/
+     1433
+ [3] Çakr FH, Er Ü, Tekkalmaz M, et al. Evaluation of electromechanical impedance,
+     modal and x-ray testing as non-destructive methods for additively manufactured
+     plastics. Nondestr Test Evaluation. 2026;41(3):1518–1543. doi: 10.1080/10589759.
+     2025.2500552
+ [4] Bashir SMA, Wang Y, Khan M, et al. A comprehensive review of deep learning-based
+     single image super-resolution. PeerJ Comput Sci. 2021;7:e621. doi: 10.7717/peerj-cs.
+     621
+ [5] Chao H-S, Wu Y-H, Siana L, et al. Generating high-resolution CT slices from two image
+     series using deep-learning-based resolution enhancement methods. Diagnostics. 2022;12
+     (11):2725. doi: 10.3390/diagnostics12112725
+ [6] Duba-Sullivan H, Rahman O, Venkatakrishnan S, et al. 2.5d super-resolution approaches
+     for X-ray computed tomography-based inspection of additively manufactured parts. In:
+     2024 58th Asilomar Conference on Signals, Systems, and Computers; Pacific Grove, CA.
+     IEEE; 2024. p. 308–313.
+ [7] D’Andrea D. Additive manufacturing of AISI 316L stainless steel: a review. Metals. 2023;13
+     (8):1370. doi: 10.3390/met13081370
+ [8] Wang X, Yu K, Wu S, et al. Esrgan: enhanced super-resolution generative adversarial
+     networks. In: Proceedings of the European Conference on Computer Vision (ECCV)
+     Workshops; Munich, Germany. 2018 Sep.
+ [9] Ziabari A, Ye DH, Srivastava S, et al. 2.5d deep learning for CT image reconstruction using a
+     multi-GPU implementation. In: 2018 52nd Asilomar Conference on Signals, Systems, and
+     Computers; Pacific Grove, CA. IEEE; 2018. p. 2044–2049.
+[10] Furat O, Finegan DP, Yang Z, et al. Super-resolving microscopy images of Li-ion electrodes
+     for fine-feature quantification using generative adversarial networks. Npj Comput Mater.
+     2022;8(1):68. doi: 10.1038/s41524-022-00749-z
+[11] Karamov R, Breite C, Lomov SV, et al. Super-resolution processing of synchrotron CT
+     images for automated fibre break analysis of unidirectional composites. Polymers. 2023;15
+     (9):2206. doi: 10.3390/polym15092206
+[12] Simonyan K, Zisserman A. Very deep convolutional networks for large-scale image
+     recognition. In: 3rd International Conference on Learning Representations; San Diego,
+     CA. 2015.
+[13] Ziabari A, Snow Z, Lisovich A, et al. Enabling rapid X-ray CT characterisation for additive
+     manufacturing using CAD models and deep learning-based reconstruction. Npj Comput
+     Mater. 2023;9(1):91.
+[14] Yu Z, Thibault J-B, Bouman CA, et al. Fast model-based XT-ray C reconstruction using
+     spatially nonhomogeneous ICD optimization. IEEE Trans Image Process. 2010;20
+     (1):161–175.
+[15] Rahman O, Sauer K. Direct iterative reconstruction of multiple basis material images in
+     photon-counting spectral CT. In: The 6th International Conference on Image Formation in
+     X-Ray Computed Tomography; Regensburg, Germany (Virtual Conference). 2020. Vol. 1.
+     p. 462–465.
+[16] Rahman O, Venkatakrishnan SV, Snow Z, et al. Neural network-based single-material beam
+     hardening correction for XT-ray C in additive manufacturing. In: 17th International
+     Meeting on Fully Three-Dimensional Image Reconstruction in Radiology and Nuclear
+     Medicine; Stony Brook, NY. 2023 July 16–21. p. 324–327.
+10      H. DUBA-SULLIVAN ET AL.
+
+
+ [17] Feldkamp LA, Davis LC, Kress JW. Practical cone-beam algorithm. JOSA A. 1984;1
+      (6):612–619. doi: 10.1364/JOSAA.1.000612
+ [18] Yuki R, Ohtake Y, Suzuki H. Acceleration of X-ray computed tomography scanning
+      with high-quality reconstructed volume by deblurring transmission images using
+      convolutional neural networks. Precis Eng. 2022;73:153–165. doi: 10.1016/j.precisio
+      neng.2021.08.023
+ [19] Rahman O, Rakhmonov J, Bahl S, et al. Dual x-ray computed tomography-aided
+      classification of melt pool boundaries and flaws in crept additively manufactured
+      parts. Mater Charact. 2024;217:09. doi: 10.1016/j.matchar.2024.114317
+

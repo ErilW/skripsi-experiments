@@ -1,0 +1,17 @@
+camera,method,n_heldout,poly9_fail_to_pass,poly9_pass_to_fail,meanonly_fail_to_pass,meanonly_pass_to_fail,oracle_fail_to_pass,oracle_pass_to_fail
+IP17,MIC_PY,44,3,4,5,2,5,4
+IP17,ZERNIKE_LS,44,3,2,2,3,4,1
+X3,MIC_PY,22,2,1,3,0,2,1
+X3,ZERNIKE_LS,22,8,0,9,0,9,0
+X7,MIC_PY,44,4,0,1,0,8,1
+X7,ZERNIKE_LS,44,5,1,5,6,6,1
+webcam_1080,MIC_PY,44,25,1,27,3,30,3
+webcam_1080,ZERNIKE_LS,44,18,0,25,6,25,4
+webcam_2K,MIC_PY,44,16,0,33,0,33,0
+webcam_2K,ZERNIKE_LS,44,15,0,30,0,30,0
+webcam_4K,MIC_PY,44,23,0,25,3,31,0
+webcam_4K,ZERNIKE_LS,44,26,1,29,0,37,1
+webcam_4K_44cm,MIC_PY,44,9,0,26,0,29,0
+webcam_4K_44cm,ZERNIKE_LS,44,12,0,28,0,30,0
+webcam_720,MIC_PY,44,19,4,21,3,26,3
+webcam_720,ZERNIKE_LS,44,16,2,14,4,19,2

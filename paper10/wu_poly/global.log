@@ -1,0 +1,35 @@
+        method                 variant          camera   n  base_mae  base_pass  heldout_mae  heldout_pass
+0       MIC_PY     global_cammean_only            IP17  44    0.1009         35       0.0888            38
+1       MIC_PY     global_cammean_only              X3  22    0.0967         19       0.0470            22
+2       MIC_PY     global_cammean_only              X7  44    0.0842         35       0.0831            36
+3       MIC_PY     global_cammean_only     webcam_1080  44    0.2063          9       0.0811            33
+4       MIC_PY     global_cammean_only       webcam_2K  44    0.4590          0       0.0998            33
+5       MIC_PY     global_cammean_only       webcam_4K  44    0.2090         11       0.0849            33
+6       MIC_PY     global_cammean_only  webcam_4K_44cm  44    0.6351          0       0.1341            26
+7       MIC_PY     global_cammean_only      webcam_720  44    0.1958         14       0.0822            32
+8       MIC_PY  global_poly9_camoffset            IP17  44    0.1009         35       0.0931            37
+9       MIC_PY  global_poly9_camoffset              X3  22    0.0967         19       0.0389            22
+10      MIC_PY  global_poly9_camoffset              X7  44    0.0842         35       0.0579            39
+11      MIC_PY  global_poly9_camoffset     webcam_1080  44    0.2063          9       0.0708            38
+12      MIC_PY  global_poly9_camoffset       webcam_2K  44    0.4590          0       0.0858            34
+13      MIC_PY  global_poly9_camoffset       webcam_4K  44    0.2090         11       0.0727            36
+14      MIC_PY  global_poly9_camoffset  webcam_4K_44cm  44    0.6351          0       0.1220            29
+15      MIC_PY  global_poly9_camoffset      webcam_720  44    0.1958         14       0.0715            37
+16  ZERNIKE_LS     global_cammean_only            IP17  44    0.0604         40       0.0614            39
+17  ZERNIKE_LS     global_cammean_only              X3  22    0.1553         11       0.0507            20
+18  ZERNIKE_LS     global_cammean_only              X7  44    0.0786         37       0.0723            36
+19  ZERNIKE_LS     global_cammean_only     webcam_1080  44    0.1933         14       0.0851            33
+20  ZERNIKE_LS     global_cammean_only       webcam_2K  44    0.5013          0       0.1080            30
+21  ZERNIKE_LS     global_cammean_only       webcam_4K  44    0.2505          4       0.0849            33
+22  ZERNIKE_LS     global_cammean_only  webcam_4K_44cm  44    0.7079          0       0.1248            28
+23  ZERNIKE_LS     global_cammean_only      webcam_720  44    0.1549         24       0.0812            34
+24  ZERNIKE_LS  global_poly9_camoffset            IP17  44    0.0604         40       0.0539            43
+25  ZERNIKE_LS  global_poly9_camoffset              X3  22    0.1553         11       0.0376            22
+26  ZERNIKE_LS  global_poly9_camoffset              X7  44    0.0786         37       0.0396            42
+27  ZERNIKE_LS  global_poly9_camoffset     webcam_1080  44    0.1933         14       0.0726            40
+28  ZERNIKE_LS  global_poly9_camoffset       webcam_2K  44    0.5013          0       0.0943            34
+29  ZERNIKE_LS  global_poly9_camoffset       webcam_4K  44    0.2505          4       0.0735            36
+30  ZERNIKE_LS  global_poly9_camoffset  webcam_4K_44cm  44    0.7079          0       0.1147            30
+31  ZERNIKE_LS  global_poly9_camoffset      webcam_720  44    0.1549         24       0.0614            42
+
+Train sizes: global fit per fold uses 242 rows (7x33 + 11 X3), 17 params, dof 225.

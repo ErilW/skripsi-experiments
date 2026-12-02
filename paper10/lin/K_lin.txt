@@ -1,0 +1,619 @@
+                                                                         Measurement 258 (2026) 119276
+
+
+                                                                   Contents lists available at ScienceDirect
+
+
+                                                                             Measurement
+                                                     journal homepage: www.elsevier.com/locate/measurement
+
+
+
+
+Multi-feature dimension measurement method for sheet metal parts based
+on PRT files and machine vision
+Shengbin Lin a , Suhua Xiao a,* , Ruihao Lin a , Jiayao Wu a , Wenbin Luo b
+a
+    Mechatronic Engineering, Guangdong Polytechnic Normal University, Guangzhou 510635, China
+b
+    Zhong-gang Steel Structure Engineering Co. LTD of Hunan Heng-yue, Hengyang 421300, China
+
+
+
+
+A R T I C L E I N F O                                     A B S T R A C T
+
+Keywords:                                                 Addressing the low efficiency and susceptibility to surface damage inherent in traditional contact-based mea­
+PRT file                                                  surement of sheet metal components, alongside the limited compatibility and narrow range of measurable fea­
+Machine vision                                            tures in existing machine vision systems, this study proposes a multi-feature dimensional measurement method
+Sheet metal part measurement
+                                                          for sheet metal parts based on PRT files and machine vision. The method’s three main steps are as follows: first,
+Multi-feature recognition
+                                                          PRT model files are converted to DWG format, standard feature parameters are extracted, and they are then
+                                                          normalized into structured Excel files; second, various feature types, such as circular holes, slot holes, and
+                                                          rounded rectangular holes, are extracted and geometrically fitted using image acquisition and sub-pixel pro­
+                                                          cessing techniques; third, a coordinate-based feature localization and ordering algorithm is proposed to achieve
+                                                          spatial coordinate matching between measured and standard parameters; and finally, PDF/Excel measurement
+                                                          reports and conformance assessments are automatically generated. A composite standard uncertainty of repeat
+                                                          measurements stabilizes around 0.0087 mm, and experimental results show an average measurement error of
+                                                          less than 0.05 mm for numerous features. This approach greatly increases the automation and efficiency of sheet
+                                                          metal part inspection by combining high precision, stability, and engineering applicability.
+
+
+
+
+1. Introduction                                                                                     Numerous scholars have conducted in-depth research in the field of
+                                                                                                visual measurement. Mok [2] proposed a rapid detection method for
+    Sheet metal components, serving as fundamental parts within the                             curvature distribution and bending angle in metal sheet bending
+metalworking sector, attain specific geometric forms through forming                            deformation based on OpenCV implementation. This approach involves
+processes such as stretching, bending, and punching of metal sheets [1].                        perspective and lens distortion calibration of images, followed by color
+They find extensive application in fields including automotive, aero­                           extraction, binarization conversion, and edge detection to obtain geo­
+space, and household appliances, particularly for panels. Micro-                                metric features, thereby achieving rapid detection of curvature distri­
+precision flat sheet metal components, characterized by compact                                 bution and bending angle in metal sheet bending deformation. Tao [3]
+structures and stringent assembly accuracy requirements, play a vital                           proposed a multi-camera measurement approach to address issues such
+role in critical applications such as accessory assembly and encapsula­                         as low edge signal-to-noise ratio, chamfers, and non-uniform reflections
+tion equipment. Current mainstream inspection methods remain                                    in circular hole measurement. This method achieves high-precision
+limited: manual measurement using tools like vernier calipers is ineffi­                        measurement through steps including high-confidence edge detection
+cient and time-consuming; while coordinate measuring machines offer                             with elliptical fitting, polar line geometric matching, and Euclidean
+high precision, their offline measurement processes are time-consuming                          distance verification. Ho [4] designed an automated measurement de­
+and involve substantial equipment acquisition costs. Against this back­                         vice comprising a delta robot equipped with an electric zoom lens. A
+drop, machine vision technology for dimensional measurement is                                  single camera detects the normal vectors of circular holes at varying
+increasingly adopted in manufacturing. Visual measurement, being non-                           positions and sizes, subsequently calculating the angle between two
+contact, offers advantages including high efficiency, precision, infor­                         holes via vector dot product operations. Haitao Wu [5] proposed an
+mation integration, and relatively low cost.                                                    edge-guided multi-view stereo vision method to address edge blurring
+
+
+ * Corresponding author.
+   E-mail addresses: 769817047@qq.com (S. Lin), suhuaxiao@gpnu.edu.cn (S. Xiao), 1511770590@qq.com (R. Lin), 2279063670@qq.com (J. Wu), 18817506@qq.
+com (W. Luo).
+
+https://doi.org/10.1016/j.measurement.2025.119276
+Received 25 August 2025; Received in revised form 29 September 2025; Accepted 7 October 2025
+Available online 11 October 2025
+0263-2241/© 2025 Elsevier Ltd. All rights are reserved, including those for text and data mining, AI training, and similar technologies.
+S. Lin et al.                                                                                                                    Measurement 258 (2026) 119276
+
+
+
+
+                                              Fig. 1. Basic principles and operating procedures of the system.
+
+
+and low surface texture issues, applied to circular hole detection in sheet       investigations into sheet metal components remain underdeveloped.
+metal parts with an error margin of approximately 0.04 mm. Yan-Chao                   In summary, existing research has made significant progress in
+Sun [6] employed an improved Hough transform fitting method for                   measuring geometric parameters (such as dimensions, position, and
+online measurement of circular hole positions and dimensions on small             angle) and identifying and locating part types, with continuous im­
+workpieces. While such research [3–6] achieved significant results in             provements in accuracy and efficiency. However, in-depth research on
+circular hole measurement accuracy, it remains confined to measuring              measuring multi-feature sheet metal parts remains scarce. Current lim­
+single circular hole features. For sheet metal parts with multiple feature        itations persist in only being able to measure single features, such as the
+types, comprehensive measurement remains unattainable. Li [7]                     dimensions of circular holes stamped into sheet metal. For sheet metal
+developed a machine vision-based geometric dimension measurement                  parts incorporating multiple features simultaneously—including circu­
+system for shaft components. Through image pre-processing, enhanced               lar holes, slot holes, and rounded rectangular holes—effective mea­
+edge detection and geometric algorithms, the average error rates for              surement methods are currently lacking. To address this issue, the core
+measuring radius and height were 0.171% and 0.127% respectively,                  innovation of this research lies in establishing a tripartite measurement
+with repeatability errors below 0.01 mm; Ronghua Li [8] constructed a             system integrating ‘model-driven, visual perception, and coordinate
+sheet metal interlocking part type recognition model, extracting part             matching’:
+edge information with an average positioning error below 0.8 mm and
+with an attitude angle error below 0.6◦ . Raj [9] proposed a two-stage,             (1) Multi-Feature Compatible Measurement Framework: A struc­
+geometry-based Bend Feasibility Matrix (BFM) algorithm for sheet                        tured feature parameter extraction method based on the PRT
+metal bending sequence planning. By constructing the BFM to rapidly                     model is proposed. This converts data into DWG format, extracts
+determine part manufacturability, followed by an optimal priority                       sheet metal standard feature parameters, and outputs them as
+search algorithm to identify near-optimal bending sequences, its per­                   CSV files. Following parameter normalization processing, a
+formance surpassed genetic algorithms when handling numerous bends.                     standard parameter file in Excel format is ultimately generated.
+The research methods in [8,9] exhibit high positioning accuracy and                 (2) Coordinate-Associated Sorting Algorithm: A horizontal scanning
+algorithmic efficiency, though they do not address the measurement                      sorting algorithm based on contour feature coordinate values is
+process. Hu [10] developed a 3D vision technology for identifying                       proposed. Feature row affiliation is identified through row-
+external structural crack damage, proposing an automated 3D crack                       column interval determination, enabling efficient matching and
+detection system that integrates lidar and camera data. Detection and                   comparison between measured and standard parameters to
+positioning are achieved through sensor calibration and a lightweight                   obtain measurement results.
+semantic segmentation network, with a robotic arm guiding the depth                 (3) Multi-Feature High-Efficiency Measurement: Achieves an
+camera to acquire 3D information with 0.1 mm precision; Wu [11]                         average measurement error < 0.05 mm for circular holes, slot-
+proposed a dam crack width measurement method based on an                               shaped holes, and rounded rectangular holes. The composite
+enhanced MobileNetV2_DeepLabV3 network. By optimizing ASPP                              standard uncertainty for repeated measurements remains stable
+module parameters, employing a multi-feature fusion architecture, and                   at 0.0087 mm, reducing the single-piece inspection cycle to 0.7 s
+introducing the Dice loss function, it achieved pixel-level crack seg­                  and significantly enhancing measurement efficiency.
+mentation (mIoU 83.23%). Width was calculated using the inscribed
+circle method within crack contours combined with depth camera                    2. Overall design of the measurement system
+principles, yielding a maximum relative error of 11.22%. Tang [12]
+proposed a measurement method based on dual-scale features of crack               2.1. System principles
+trunks: after segmentation by U-Net, the trunk was refined using an
+improved Zhang-Suen algorithm with optimized shape description.                      The measurement system encompasses stages including file pre­
+Macro- and micro-scale features were combined to determine mea­                   processing, image acquisition and processing, measurement, result
+surement direction, defining width as the straight-line distance between          evaluation, and output. File preprocessing involves model file conver­
+edges. The trunk simplification rate was 6.40%, directional error 6.97%,          sion and extraction of standard parameter information, following this
+and average absolute error in width measurement 0.32 mm. These                    specific workflow: converting PRT files to DWG format, removing
+studies [10–12] demonstrate significant capability in detecting crack             workpiece models from DWG files, exporting standard parameter tables
+damage and width measurement within architectural structures, yet                 as CSV files, and finally converting these to Excel files as standard
+
+
+                                                                              2
+S. Lin et al.                                                                         Measurement 258 (2026) 119276
+
+
+
+
+                            Fig. 2. Measurement system platform setup.
+
+
+
+
+                Fig. 3. Workpiece Drawing, Coordinates and Dimensional Information.
+
+
+
+
+                                                 3
+S. Lin et al.                                                                                                                       Measurement 258 (2026) 119276
+
+
+
+
+                                              Fig. 4. Diagram illustrating the feature contour sorting algorithm.
+
+
+parameter file. Image acquisition and processing primarily encompass
+                                                                                   Table 1
+image pre-processing, edge detection, and feature fitting. The basic
+                                                                                   Original Standard Parameters Table.
+principles and operational workflow of the system are illustrated in
+Fig. 1.                                                                             Hole number          X-coordinate       Y-coordinate          Specifications
+
+                                                                                    A1                   30                 − 135                 n2.6
+                                                                                    A2                   30                 − 165                 n2.6
+2.2. Hardware parameters                                                            B1                   30                 − 90                  n3x10
+                                                                                    B2                   30                 − 75                  n3x10
+    This design targets common sheet metal part dimensions with a                   B3                   30                 − 225                 n3
+measurement accuracy of ≤ 0.05 mm. The MV-CE200-10GM mono­                          B4                   30                 − 210                 n3
+                                                                                    C1                   90                 − 135                 n3.2
+chrome industrial camera from Hikvision was selected, featuring a res­
+                                                                                    C2                   90                 − 165                 n3.2
+olution of 5472 × 3648 pixels and a frame rate of 5.9fps. To minimize               C3                   120                − 135                 n3.2x12
+the impact of parallax and lens distortion on imaging quality, the                  C4                   120                − 165                 n3.2x12
+measurement system employs Ruican’s double telecentric lens XF-                     D1                   90                 − 90                  n4x10
+5MDT01090436 × 120DSSB-L90. This lens features a magnification                      D2                   90                 − 75                  n4x10
+                                                                                    D3                   90                 − 225                 n4
+ratio of 0.109/0.436, a working distance of 120 mm, and a field of view             D4                   90                 − 210                 n4
+spanning 100.9 mm. A backlight source was employed for the mea­
+surement system. This configuration enhances contrast, eliminates
+shadows, and sharpens edge features, as illustrated in Fig. 2.                     between two features to be detected, no horizontal line can pass through
+                                                                                   both features simultaneously. The features are not in the same row and
+3. Key technologies for measurement systems                                        are sorted by row values.
+                                                                                       Based on the above analysis, this paper proposes a sorting algorithm
+3.1. Acquisition and processing of standard parameters                             based on contour feature coordinate values. The specific algorithmic
+                                                                                   process is outlined below. To facilitate a clearer understanding of the
+    File preprocessing is a critical step in system implementation, pri­           algorithmic sequence, an explanatory analysis is provided in conjunc­
+marily comprising three stages. The first stage involves converting Pro/           tion with Fig. 4. Fig. 4(a) depicts the seven rectangular contour features
+ENGINEER PRT.1 files to extract coordinate parameters and dimen­                   awaiting sorting, with dashed lines A-E representing coordinate lines of
+sional parameters from the workpiece drawings. To facilitate processing            consistent row values. Fig. 4(b) shows the sorted rectangular contours,
+of standard parameter data within PRT.1 files, these files are converted           denoted by ①-⑦.
+to DWG format. The second step involves removing the workpiece model                   S1: From top to bottom horizontal scanning, line_B can simulta­
+from the DWG file and retaining only the parameter tables, as shown in             neously pass through contour ①, contour ④, and contour ②. Based on
+Fig. 3. The contents of the tables are exported to a CSV file because              the ascending order of column values, contour ① is used as the start of
+modelling software can only directly export CSV files. CSV files are               the first row.
+suitable for program processing, while Excel files are suitable for manual             S2: Line D can pass through contours ③, ④, and ⑤ simultaneously.
+editing and visualization. To enable rapid measurement and comparison              The row affiliation of contour ④ needs to be analysed.
+of workpieces, the relevant information in the CSV file is converted to an             S3: Compare the min_row and max_row values of each contour. For
+Excel file as a standard parameter file. The third step involves sorting the       contour ③, compare the min_row (line_C) with contour ④’s min_row
+standard parameter file for convenient manual review and measurement               (line_A) and max_row (line_D).
+data statistics. The arrangement of features to be inspected has two                   S4: ④min_row(line_A)<③min_row(line_C)<④max_row(line_D) de­
+scenarios: the first is horizontal overlap between features, which is              termines that contour ④ belongs to the second row, and contour ③ is the
+determined to be in the same row; the second is no horizontal overlap              beginning of the second row.
+between features, which is determined to be in different rows. The                     S5: Similarly, contour ⑥ marks the beginning of the third row.
+specific definitions of the two scenarios are as follows:                              S6: In the first row, the column value of contour ② is greater than
+    Definition of the first case: When the levels of two features to be            that of contour ①, so it is named contour ②.
+detected overlap, a horizontal line passes through both features simul­                S7: In the second row, contour ④ has been determined to belong to
+taneously, indicating horizontal overlap. The features are in the same             the second row, and its column value is greater than that of contour ③. It
+row and are sorted by column values.                                               is named contour ④, and the maximum column value in this row is
+    Definition of the second case: When there is no horizontal overlap             contour ⑤.
+
+                                                                               4
+S. Lin et al.                                                                                                                           Measurement 258 (2026) 119276
+
+
+Table 2                                                                            to clearly identify common measurement features. The common mea­
+Standard parameter table after sorting.                                            surement features of sheet metal parts primarily include circular holes,
+  Number          X-coordinate            Y-coordinate     Standard diameter       slot holes, and rounded rectangular holes, as shown in Fig. 5 below.
+  Hole 1          30                      − 15             n2.5
+  Hole 2          60                      − 30             n30.0                   3.2.1. Image preprocessing
+  Hole 3          90                      − 15             n3.3                        Images captured under backlight conditions, as shown in Fig. 6(a),
+  Hole 4          150                     − 15             n4.2                    undergo binarization followed by sub-pixel-level edge detection.
+  Hole 5          210                     − 15             n3.3                    Continuous edges are segmented into linear or circular arc primitives,
+  Hole 6          270                     − 15             n4.2
+  Hole 7          30                      − 30             n3.5
+                                                                                   with adjacent contours subsequently merged topologically, as illustrated
+  Hole 8          90                      − 30             n4.5                    in Fig. 6(b).
+  Hole 9          120                     − 30             n25.0
+  Hole 10         150                     − 30             n5.5                    3.2.2. Measurement feature selection and fitting
+  Hole 11         180                     − 30             n20.0
+                                                                                       After identifying the common measurement features of sheet metal
+  Hole 12         210                     − 30             n4.5
+  Hole 13         240                     − 30             n15.0                   parts, it is necessary to screen and fit the measurement features in order
+  Hole 14         270                     − 30             n5.5                    to obtain the dimensional parameters of each feature. Below, we will
+                                                                                   introduce the specific screening and fitting processes for the three
+                                                                                   common types of feature holes shown in Fig. 5.
+    S8: Similarly, the order of contours ⑥ and ⑦ can be obtained.                      Calculate the parameters of circular holes, select shape features with
+    By following the above steps, you can reorder the contours to be               sub-pixel contour roundness in the range [0.9, 1.0], and use the sub-
+detected.                                                                          pixel contour circular fitting operator to fit them into circles. Record
+    Based on the proposed sorting algorithm, Fig. 3 is used as an example          their center coordinates and radii. The pseudocode is shown below.
+for illustration. Table 1 shows some of the original standard parameters            Feature 1: Circular hole
+of the figure. X and Y are the horizontal and vertical coordinates of the
+                                                                                    1: SelectedXLD ← SelectShapeXld (UnionContours, ’circularity’)
+features to be measured, and n is the diameter.
+                                                                                    2: SortedContours ← SortContoursXld (SelectedXLD,’character’, ’true’, ’row’)
+    Sheet metal parts do not require measurement of hole depth or other             3: Number ← CountObj (SortedContours)
+depth information. After removing depth information, the standard                   4: for i ← 1 to Number by 1
+parameter values obtained by sorting using the above algorithm are                  5: i ← SelectObj (SortedContours, ObjectSelected)
+                                                                                    6: GeometricParameter ← FitCircleContourXld (ObjectSelected)
+shown in Table 2.
+                                                                                    7: endfor
+
+3.2. Common feature measurement algorithms for sheet metal parts
+                                                                                   Calculation of slot hole parameters: shapes with sub-pixel contour
+   In the quality inspection and dimensional control of sheet metal                rectangularity in the range [0.88, 0.93] are modelled as slots. A slot hole
+parts, the precise measurement of feature holes is a critical step. The            consists of three parts: a rectangle and two semicircles. Through the
+dimensions, shapes, and other parameters of different types of holes               operator, the slot contour is modelled as a circle or arc and a straight line
+directly affect the subsequent assembly and functional performance of              to obtain parameters such as the center and radius. The pseudocode is
+sheet metal parts. To achieve effective measurement, it is first necessary         shown below. The calculation process for rounded rectangle parameters
+
+
+
+
+                                                         Fig. 5. Sheet metal part measurement features.
+
+
+
+
+                                                              Fig. 6. Image preprocessing process.
+
+                                                                               5
+S. Lin et al.                                                                                                                          Measurement 258 (2026) 119276
+
+
+
+
+                                                     Fig. 7. Diagram illustrating relative position sampling points.
+
+
+is similar.                                                                             O of the sheet metal part is used as the origin of the coordinate system.
+                                                                                        When the camera captures images, the upper-left corner point P of the
+  Feature 2: Groove hole                                                                image is used as the origin of the coordinate system, as shown in Fig. 7.
+  1: SelectedRegions ← SelectShape (ConnectedRegions, ’rectangularity’)                 To resolve the issue of inconsistent coordinate system origins, calcu­
+  8: Contours ← GenContourRegionXld (SelectedRegions, ’border’)                         lating the bounding box of the workpiece image allows the workpiece
+  9: ContoursSplit ← SegmentContoursXld (Contours, ’LinesCircles’)
+                                                                                        origin, i.e., the virtual intersection point O, to be obtained, and the
+  10: Number ← CountObj (ContoursSplit)
+  11: for i ← 1 to Number by 1
+                                                                                        relative positions of each measurement feature with respect to point O
+  12: i ← SelectObj (ContoursSplit, ObjectSelected)                                     are recorded. When assigning values to circular holes, record the relative
+  13: Attrib ← GetContourGlobalAttribXld (ObjectSelected, ’cont_approx’)                position of the center of the circle to point O; for slot-shaped holes, re­
+  14: if (Attrib ← 1)                                                                   cord the relative position of the center of the upper arc to point O; for
+  15: Row Column Radius ← FitCircleContourXld (ObjectSelected, ’algebraic’)
+                                                                                        rounded rectangular holes, record the relative position of the midpoint
+  16: endif
+  17: endfor                                                                            of the upper edge to point O.
+                                                                                            After obtaining the measurement results of the workpiece features
+                                                                                        using the measurement algorithm described in Section 3.2, compare
+Rounded rectangle hole parameter calculation: shapes with sub-pixel
+                                                                                        them with the standard parameters. The specific steps include three
+contour rectangularity in the range [0.94, 1] are modelled as rounded
+                                                                                        steps: Step 1: Enter the standard values from the standard parameter file
+rectangles. This feature only requires measurement of length and width,
+                                                                                        into the ‘Standard Value’ column, and enter the actual measured values
+which can be obtained by drawing the minimum bounding rectangle
+                                                                                        into the ‘Actual Value’ column; Step 2: Perform a difference calculation
+using an operator.
+                                                                                        between the standard values and actual values, take the absolute value,
+                                                                                        and output ‘OK’ in the measurement results column if the value is within
+3.3. Comparison of measured characteristic parameters with design
+                                                                                        the tolerance range, or ‘NG’ otherwise. Step 3: Export the measurement
+parameters on drawings
+                                                                                        results data to Excel and PDF files to generate the final measurement
+                                                                                        report.
+    When comparing actual measurement parameters with standard
+parameters, the sorted results of the measurement parameters may not
+                                                                                        4. Measurement system experiments and results analysis
+necessarily match the order of the standard parameter file. Therefore, it
+is necessary to reorder the measurement results. When the measurement
+                                                                                        4.1. Measurement system pixel equivalent calibration
+system measures sheet metal parts to obtain each feature parameter, it
+simultaneously records the corresponding coordinate position infor­
+                                                                                            To achieve high-precision calibration, this study selected high-speed
+mation of each feature for comparison with the standard parameters.
+                                                                                        steel gauge blocks with a nominal length of 25 mm and accuracy grade
+    When drawing sheet metal part graphics, the upper-left corner point
+
+                                                                                    6
+S. Lin et al.                                                                                                                            Measurement 258 (2026) 119276
+
+
+
+
+                                                        Fig. 8. High-speed steel gauge blocks and captured images.
+
+
+                                                                                           enabling higher calibration accuracy. Calculations are performed ac­
+Table 3
+                                                                                           cording to the following formula:
+Record of Pixel Lengths and Pixel Equivalents for High-Speed Steel Gauge
+Blocks.                                                                                         L
+                                                                                           k=
+  Image         25 mm side length Pixel length (px)   K: Pixel equivalent (mm/pixel)            l
+  01.bmp        1145.169                              0.021831                                 Among them:
+  02.bmp        1145.861                              0.021818                                 K:Pixel equivalent (mm/pixel), i.e. the physical size corresponding to
+  03.bmp        1147.396                              0.021788                             a unit pixel;
+  04.bmp        1145.162                              0.021831
+  05.bmp        1146.043                              0.021814
+                                                                                               L:Actual physical length of the calibration reference (mm);
+  06.bmp        1146.538                              0.021805                                 l:Pixel length of the calibration reference in the image (pixel).
+  07.bmp        1146.295                              0.021809                                 During calibration implementation, capture 10 sets of images at
+  08.bmp        1146.332                              0.021809                             different placement angles, as illustrated in Fig. 8, to enhance the
+  09.bmp        1146.587                              0.021804
+                                                                                           robustness and accuracy adaptability of the calibration model through
+  10.bmp        1144.534                              0.021843
+                                                                                           multi-pose data.
+                                                                                               Ten image acquisitions were performed on the high-speed steel
+00 as the calibration reference, as opposed to traditional calibration                     gauge block to obtain the pixel length for a 25 mm edge and its corre­
+plates. Grade 00 gauge blocks exhibit smaller geometric errors and more                    sponding pixel equivalent values, as shown in Table 3 below.
+direct dimensional traceability compared to calibration plates, thereby                        From the above table, the average pixel equivalent is determined to
+
+
+
+
+                                        Fig. 9. Actual images and dimensional drawings of two different types of sheet metal parts.
+
+                                                                                       7
+S. Lin et al.                                                                                                                             Measurement 258 (2026) 119276
+
+
+Table 4
+Workpiece A Measurement Data Record Sheet.
+  Workpiece     1        2        3        4        5        6        7            8        9        10       Nominal       Deviation            Actual   Measurement
+  A                                                                                                           value                              value    error
+                /mm      /mm      /mm      /mm      /mm      /mm      /mm          /mm      /mm      /mm      /mm           /mm                  /mm      /mm
+
+  C1            8.021    8.033    8.033    8.032    8.021    8.022    8.032        8.022    8.032    8.032    8.000           0.032              8.000      0.028
+  C2            8.029    8.022    8.022    8.022    8.032    8.033    8.022        8.033    8.022    8.021    8.000           0.021              8.000      0.026
+  C3            7.991    7.991    7.991    7.991    7.992    7.991    7.991        7.991    7.991    7.992    8.000         − 0.008              8.000    − 0.009
+  C4            7.990    7.992    7.992    7.992    7.992    7.992    7.992        7.992    7.991    7.992    8.000         − 0.008              8.000    − 0.008
+  Time /s       0.522    0.516    0.508    0.525    0.524    0.520    0.525        0.518    0.518    0.522    ​             ​                    ​        ​
+
+
+
+
+Table 5
+Workpiece B Measurement Data Record Sheet.
+  Workpiece     1        2        3        4        5        6        7            8        9        10           Nominal       Deviation    Actual       Measurement
+  B                                                                                                               value                      value        error
+                /mm      /mm      /mm      /mm      /mm      /mm      /mm          /mm      /mm      /mm          /mm           /mm          /mm          /mm
+
+  D0             4.005    4.007    4.007    4.006    4.006    4.006    4.006        4.006    4.006    4.005        4.000          0.005       4.000         0.006
+  D1             5.982    5.993    5.974    5.973    5.983    5.985    5.984        5.982    6.004    5.982        6.000        − 0.018       6.000       − 0.016
+  D2             5.961    5.953    5.942    5.943    5.943    5.942    5.943        5.961    5.957    5.940        6.000        − 0.060       5.940         0.008
+  L             13.999   13.997   13.996   13.995   14.002   13.994   14.002       14.000   13.996   13.998       14.000        − 0.002      14.000       − 0.002
+  W              5.971    5.985    6.004    6.006    5.962    6.007    5.963        5.971    5.982    5.961        6.000        − 0.039       6.000       − 0.019
+  F             19.876   19.878   19.877   19.878   19.877   19.877   19.877       19.878   19.877   19.873       20.000        − 0.127      19.900       − 0.023
+  E              9.958    9.957    9.956    9.957    9.957    9.957    9.956        9.957    9.959    9.955       10.000        − 0.046       9.9600      − 0.003
+  Time /s        0.757    0.722    0.723    0.723    0.715    0.728    0.726        0.703    0.725    0.709       ​             ​            ​            ​
+
+
+
+be K = 0.021815 mm/pixel. This calibration coefficient shall be applied
+                                                                                   Δ = x − x0                                                                       (1)
+in subsequent geometric dimension measurement experiments.
+                                                                                       Among them:
+                                                                                       x: Average measured value of the characteristic dimension;
+4.2. Repeated measurement experiment of sheet metal workpieces
+                                                                                       x0 : Actual value;
+                                                                                       Δ: System error or deviation.
+    To validate the effectiveness of the proposed method, multiple
+                                                                                       According to the measurement data in Section 4.2, the measurement
+measurement experiments were conducted on two distinct sheet metal
+                                                                                   values of the circular hole in workpiece A (actual value x0 = 8.000mm)
+workpieces. During the measurement verification phase, the camera was
+                                                                                   are mainly concentrated between 7.990 and 8.033 mm, with a
+neither reset nor repositioned; images were simply reacquired to obtain
+                                                                                   maximum deviation of + 0.033 mm. The overall error range is within ±
+measurement results, thereby ensuring repeatability of the measure­
+                                                                                   0.033 mm. The values Δ are 0.028 mm, 0.026 mm, − 0.009 mm, and
+ment process. The physical images and design dimension drawings of
+                                                                                   − 0.008 mm respectively.
+the sheet metal workpieces used for measurement are shown in Fig. 9.
+                                                                                       The measured values for circular hole D0 (actual value x0 =
+For each workpiece, ten image acquisitions and corresponding mea­
+                                                                                    4.000mm) on workpiece B fall within the range of 4.005 to 4.007 mm,
+surements were performed.
+                                                                                   with a maximum positive deviation of + 0.007 mm. The overall error
+    To obtain dimensional measurement data for the circular hole in
+                                                                                   falls within ± 0.007 mm, with Δ = 0.006 mm.
+workpiece A, 10 repeated measurements were conducted, with the
+                                                                                       The measured values of the arc D1 (actual value x0 = 6.000mm) of
+relevant data recorded in Table 4. Here, values 1–10 represent the 10
+                                                                                   workpiece B are distributed between 5.973 and 6.004 mm, with a
+measured readings obtained, while the nominal value denotes the
+                                                                                   maximum negative deviation of − 0.027 mm. The overall error range is
+design-specified dimension as per the drawing. The deviation is calcu­
+                                                                                   within ± 0.027 mm, with Δ = − 0.016 mm. Arc D2 (actual value x0 =
+lated as the difference between each measured value and the nominal
+                                                                                    5.940mm) has measurement values ranging from 5.940 to 5.961 mm,
+value, serving to determine whether the workpiece dimensions meet
+                                                                                   with a maximum positive deviation of + 0.021 mm. The overall error
+design requirements and yield a pass/fail conclusion. The deviations in
+                                                                                   range is within ± 0.021 mm, with Δ = 0.008 mm。Slot length L (actual
+Table 4 are illustrated using the 10th measurement value as represen­
+                                                                                   value x0 = 14.000mm) measurement values range from 13.994 to
+tative. The actual value represents the closest approximation to the true
+                                                                                   14.002 mm, with an overall error range of ± 0.006 mm, Δ = − 0.002
+dimension obtained through manual re-measurement using the
+                                                                                   mm. The slot width W (actual value x0 = 6.000 mm) measurement
+measuring tool. The measurement error is calculated as the difference
+                                                                                   values range from 5.961 to 6.007 mm, with an overall error range of ±
+between the average of the 10 measured values and the actual value.
+                                                                                   0.039 mm, Δ = − 0.019 mm.
+This serves to evaluate the repeatability accuracy of the measurement
+                                                                                       The measured values for edge length E (actual value x0 = 9.960mm)
+system.
+                                                                                   of the rounded rectangular hole on workpiece B ranged from 9.955 to
+    To obtain the dimensional accuracy of feature holes in workpiece B,
+                                                                                   9.959 mm, with an overall error margin of ± 0.005 mm and Δ = − 0.023
+10 repeated measurements were performed on circular holes, slot-
+                                                                                   mm. The measured values for side length F (actual valuex0 = 19.900
+shaped holes, and rounded rectangular holes. The measurement data
+                                                                                   mm) ranged from 19.873 to 19.878 mm, with an overall error range of
+are summarized in Table 5. The nominal values, deviations, actual
+values, and measurement errors have the same meanings as those                     ± 0.027 mm, yielding Δ = 0.003 mm. In summary, the average mea­
+described earlier.                                                                 surement error for both workpieces was less than 0.05 mm.
+
+4.3. Measurement result error analysis                                             4.4. Measurement uncertainty analysis
+
+   Measurement error is defined as the deviation between the measured                 Uncertainty is a key parameter for assessing the reliability of mea­
+value and the actual value, as shown in the following formula:                     surement results. According to the International Guide to the Expression
+
+                                                                               8
+S. Lin et al.                                                                                                                       Measurement 258 (2026) 119276
+
+
+Table 6
+Standard deviation s and uncertainty uA of samples for Workpiece A and Workpiece B.
+                Workpiece A                                         Workpiece B
+  Features      C1            C2          C3           C4           D0             D1            D2          L            W              F             E
+
+  s             0.00579       0.00519     0.00034      0.00067      0.00052        0.00891       0.00854     0.00298      0.01850        0.00139       0.00105
+  uA            0.00183       0.001641    0.00010      0.00021      0.00016        0.00282       0.00270     0.00094      0.00585        0.00044       0.00033
+
+
+
+
+Table 7
+Total uncertainty uC and expanded uncertainty U for Workpiece A and Workpiece B.
+                Workpiece A                                         Workpiece B
+  Features      C1            C2         C3           C4            D0             D1           D2           L            W              F             E
+
+  uC            0.00892       0.00888    0.00873      0.00873       0.00873        0.00917      0.00913      0.00878      0.01051        0.00874       0.00873
+  U             0.01783       0.01776    0.01745      0.01746       0.01745        0.01834      0.01827      0.01755      0.02101        0.01747       0.01746
+
+
+
+of Uncertainty (GUM) [13], its primary sources include:                           5. Summary
+   (1) Uncertainty caused by repeatability (Type A).
+   Determined by the standard deviation of multiple independent                       This paper proposes a multi-feature dimensional measurement
+measurements:                                                                     method for sheet metal components based on PRT files and machine
+               √̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅                           vision. This approach effectively addresses the inefficiencies of tradi­
+                               n
+      s             1 ∑                                                           tional measurement methods, the risk of damaging workpiece surfaces,
+uA = √̅̅̅, s =                      (xi − x)2               (2)
+       n        n − 1 i=1                                                         and the limitations of existing vision systems in accommodating multi­
+                                                                                  ple features. By converting PRT model files into DWG format, extracting
+                                                                                  standard feature parameters and normalizing them into structured Excel
+ • s: Sample standard deviation
+                                                                                  files, combined with image acquisition and sub-pixel processing tech­
+ • n: Number of measurements (n = 10 in this experiment)
+                                                                                  niques, the method achieves feature extraction and geometric fitting for
+                                                                                  multiple types of features including circular holes, slot holes, and
+   The sample standard deviation s and uncertainty uA , in units of
+                                                                                  rounded rectangular holes. Concurrently, a coordinate-based feature
+millimetres, for all measured features of workpiece A and workpiece B
+                                                                                  localization and ordering algorithm is proposed to match spatial co­
+are calculated and presented in Table 6 below.
+                                                                                  ordinates between measured and standard parameters, ultimately
+   (2) Uncertainty caused by systematic error (Type B).
+                                                                                  generating automated measurement reports and conformity assess­
+   Sources include:
+                                                                                  ments. Experimental data demonstrate that this method achieves an
+                                                                                  average measurement error of < 0.05 mm for multiple features, with a
+ • Camera calibration errors (such as pixel-to-mm conversion errors);
+                                                                                  composite standard uncertainty of repeat measurements stabilized at
+ • Lens distortion;
+                                                                                  0.0087 mm. The single-piece inspection cycle is reduced to 0.7 s,
+ • Interference from reflections/burrs on the workpiece surface.
+                                                                                  combining high precision, stability, and engineering applicability. This
+                                                                                  approach significantly enhances sheet metal part inspection efficiency
+    Calculation of sub-pixel positioning error based on the physical pa­
+                                                                                  and automation levels.
+rameters of industrial cameras and lenses. Known parameters: Pixel
+                                                                                      However, this method still has certain limitations in its applicability.
+resolution: 5472 × 3648 px; Field of view width: 25.2 mm; Pixel
+                                                                                  Firstly, for sheet metal components with highly reflective surfaces, the
+equivalent calculated in Section 3.1: K = 0.021815 mm/pixel; The in­
+                                                                                  significant impact of light reflection on image acquisition quality leads
+dustrial camera achieves positioning accuracy of 0.3–0.5 px under
+                                                                                  to reduced edge detection accuracy, thereby affecting the precision of
+optimal conditions. Therefore, the sub-pixel positioning error of the
+                                                                                  feature measurement. Secondly, the method primarily addresses two-
+system is conservatively estimated as:
+                                                                                  dimensional feature measurement for planar sheet metal components;
+uB = 0.4px × 0.021815mm/px = 0.008726mm                                           existing measurement techniques do not cover height measurement for
+                                                                                  sheet metal components with complex three-dimensional features.
+   Formula for calculating the standard uncertainty of synthesis:
+                                                                                  Future research may explore the following avenues. Improvements for
+     √̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅
+                                                                                  highly reflective workpieces: optimizing lens selection by employing
+uC = u2A + u2B                                                          (3)
+                                                                                  telecentric lenses with anti-glare coatings to mitigate the impact of re­
+  Formula for calculating expanded uncertainty (confidence level                  flected light on imaging quality. Expansion towards three-dimensional
+95%, k = 2):                                                                      feature measurement: replacing conventional industrial cameras with
+                                                                                  structured light sensors capable of capturing surface and height infor­
+U = k⋅uC                                                                (4)       mation, thereby enabling comprehensive perception and measurement
+   The combined standard uncertainty uC and expanded uncertainty U                of sheet metal components’ three-dimensional characteristics.
+for all measured characteristics of workpiece A and workpiece B,
+expressed in millimetres, are calculated and presented in Table 7 below.          CRediT authorship contribution statement
+   As shown in Table 7, the combined standard uncertainty of the
+measurement results from this system remains stable at approximately                  Shengbin Lin: Methodology, Software, Writing – original draft,
+0.0087 mm, while the expanded uncertainty stabilizes around 0.0175                Writing – review & editing. Suhua Xiao: Supervision, Project adminis­
+mm (at a 95% confidence level). The system demonstrates high mea­                 tration, Methodology, Funding acquisition. Ruihao Lin: Validation.
+surement reliability and is capable of meeting the required measurement           Jiayao Wu: Formal analysis. Wenbin Luo: Funding acquisition.
+specifications.
+                                                                                  Declaration of competing interest
+
+                                                                                        The authors declare that they have no known competing financial
+
+                                                                              9
+S. Lin et al.                                                                                                                                         Measurement 258 (2026) 119276
+
+
+interests or personal relationships that could have appeared to influence                       [4] C.C. Ho, R.H. Zhang, Machine vision-based relative-angle measurement system
+                                                                                                    between circular holes, Meas. Control 54 (5–6) (2021) 647–657, https://doi.org/
+the work reported in this paper.
+                                                                                                    10.1177/00202940211013059.
+                                                                                                [5] H. Wu, Y. Dong, X. Cao, et al., An accurate novel circular hole inspection method
+Acknowledgment                                                                                      for sheet metal parts using edge-guided robust multi-view stereo, Meas. Sci.
+                                                                                                    Technol. 35 (1) (2023) 015006, https://doi.org/10.1088/1361-6501/acfba4.
+                                                                                                [6] Y.C. Sun, L.G. Zhang, W.T. Li, Research on online measurement method for small
+    This work has been funded by the Key Research Platforms and Pro­                                workpiece circular holes based on machine vision, J. Comput. 35 (2) (2024)
+jects for Higher Education Institutions in Guangdong Province in 2024                               167–181, https://doi.org/10.53106/199115992024043502011.
+(No. 2024ZDZX3051), the “Unveiling and Commanding” Project for Key                              [7] B. Li, Research on geometric dimension measurement system of shaft parts based
+                                                                                                    on machine vision, EURASIP Journal on Image and Video Processing 2018 (1)
+Manufacturing Products in Hunan Province in 2023 (No.                                               (2018) 101, https://doi.org/10.1186/s13640-018-0339-x.
+2023GXGG013), and Key Research and Development Projects in                                      [8] R. Li, J. Fu, F. Zhai, et al., Recognition and pose estimation method for stacked
+Liangshan Prefecture, Sichuan Province in 2023 (No. 23ZDYF0152).                                    sheet metal parts, Appl. Sci. 13 (7) (2023) 4212, https://doi.org/10.3390/
+                                                                                                    app13074212.
+                                                                                                [9] D. Raj Prasanth, M.S. Shunmugam, Geometry-based bend feasibility matrix for
+Data availability                                                                                   bend sequence planning of sheet metal parts, Int. J. Comput. Integr. Manuf. 33 (5)
+                                                                                                    (2020) 515–530, https://doi.org/10.1080/0951192X.2020.1736718.
+                                                                                               [10] K. Hu, Z. Chen, H. Kang, et al., 3D vision technologies for a self-developed
+    Data will be made available on request.                                                         structural external crack damage recognition robot, Autom. Constr. 159 (2024)
+                                                                                                    105262, https://doi.org/10.1016/j.autcon.2023.105262.
+References                                                                                     [11] Z. Wu, Y. Tang, B. Hong, et al., Enhanced precision in dam crack width
+                                                                                                    measurement: leveraging advanced lightweight network identification for pixel-
+                                                                                                    level accuracy, Int. J. Intell. Syst. 2023 (1) (2023) 9940881, https://doi.org/
+ [1] V.L. Hattalli, S.R. Srivatsa, Sheet metal forming processes – recent technological
+                                                                                                    10.1155/2023/9940881.
+     advances, Mater. Today Proc. 5 (1) (2018) 2564–2574, https://doi.org/10.1016/j.
+                                                                                               [12] Y. Tang, Z. Huang, Z. Chen, et al., Novel visual crack width measurement based on
+     matpr.2017.11.040.
+                                                                                                    backbone double-scale features for improved detection automation, Eng. Struct.
+ [2] E.B. Mok, J.S. Yoon, C.D. Kim, et al., Measurement of bending deformation of sheet
+                                                                                                    274 (2023) 115158, https://doi.org/10.1016/j.engstruct.2022.115158.
+     metal using machine vision, Int. J. Comput. Integr. Manuf. 38 (9) (2025)
+                                                                                               [13] I.E.C. Bipm, I. Ifcc, I. Iso, et al., Guide to the expression of uncertainty in
+     1226–1245, https://doi.org/10.1080/0951192X.2024.2397818.
+                                                                                                    measurement—Part 1: Introduction, Joint Committee for Guides in Metrology,
+ [3] L. Tao, R. Xia, J. Zhao, et al., A high-accuracy circular hole measurement method
+                                                                                                    JCGM GUM-1 (2023), https://doi.org/10.59161/JCGMGUM-1-2023.
+     based on multi-camera system, Measurement 207 (2023) 112361, https://doi.org/
+     10.1016/j.measurement.2022.112361.
+
+
+
+
+                                                                                          10
+
