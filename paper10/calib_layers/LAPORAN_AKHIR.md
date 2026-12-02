@@ -228,9 +228,8 @@ terverifikasi via Contents API — 6 file ada, isi cocok):
   commit `6108ef75d7ef878b1c6604945731cb77f180f889` (16 file, terverifikasi via
   Contents API: LAPORAN_AKHIR.md, lapis1/3_measurements.csv, dll. ada).
 - Drive folder test-teknik-10-paper (`1viAIEgEDnC11jLe_aS0dAXab4QpX6eIg`),
-  terverifikasi via files.list (7 file ada):
-  - `LAPORAN_calib_layers.md` — ID `19cyt8_OA1jR46kPC4kCZBx-7gzxVgXJH`
-    (versi final; ID lama `19PID...` sudah dihapus dan diganti)
+  terverifikasi via files.list (7 file ada; laporan ini sendiri =
+  `LAPORAN_calib_layers.md` di folder yang sama):
   - `lapis1_measurements.csv` — ID `1vZpHguhWIcfXyKFRJKVMJkZFTUs-gqQd`
   - `lapis3_measurements.csv` — ID `1PTVkQLHgMIouMXlQBluzfxBl1iUBfA40`
   - `lapis3_homography.csv` — ID `1uNsukwOgk6cXYjyTVQhSOP_owvta4FqU`
