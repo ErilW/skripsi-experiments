@@ -224,9 +224,17 @@ terverifikasi via Contents API — 6 file ada, isi cocok):
 
 ## Push / Drive (verifikasi)
 
-- skripsi-experiments `paper10/calib_layers/`: via `push_calib_layers.py`
-  (commit SHA di bawah — diisi setelah push).
-- Drive folder test-teknik-10-paper (`1viAIEgEDnC11jLe_aS0dAXab4QpX6eIg`):
-  `LAPORAN_AKHIR.md` + CSV hasil (ID file di bawah — diisi setelah upload).
+- skripsi-experiments `paper10/calib_layers/`: via `push_calib_layers.py` —
+  commit `6108ef75d7ef878b1c6604945731cb77f180f889` (16 file, terverifikasi via
+  Contents API: LAPORAN_AKHIR.md, lapis1/3_measurements.csv, dll. ada).
+- Drive folder test-teknik-10-paper (`1viAIEgEDnC11jLe_aS0dAXab4QpX6eIg`),
+  terverifikasi via files.list (7 file ada):
+  - `LAPORAN_calib_layers.md` — ID `19PID_cW8BOz4wz7iZpzTOK6VIxvTtELu`
+  - `lapis1_measurements.csv` — ID `1vZpHguhWIcfXyKFRJKVMJkZFTUs-gqQd`
+  - `lapis3_measurements.csv` — ID `1PTVkQLHgMIouMXlQBluzfxBl1iUBfA40`
+  - `lapis3_homography.csv` — ID `1uNsukwOgk6cXYjyTVQhSOP_owvta4FqU`
+  - `lapis4_scale2_fits.csv` — ID `1p_CKM4BJY1YbFkxkDDsKhoXpl-mcphk5`
+  - `control_bicubic_x4.csv` — ID `1d1cwSwhcMdfIzWAvLW774_nVzfjnMIdz`
+  - `boxes.csv` — ID `1iR1JrEyXsm0S_JRwW9Qfpz6APAQeMMU5`
 - App port: ErilW/measurement branch redesign-3-tahap, commit
   `104ec42b0c16becb2a61b88565da9043bfd65739` (terverifikasi).
