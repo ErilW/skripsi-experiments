@@ -1,0 +1,2 @@
+KONTROL EDSR_x4_NOCORR vs EDSR_x4: n=660 max|Dd|=0.0000 mean|Dd|=0.00000 nan_mine=0 pass_mismatch=0
+KONTROL BICUBIC_x4_NOCORR vs BICUBIC_x4_TUNED: n=660 max|Dd|=0.0000 mean|Dd|=0.00000 nan_mine=0 pass_mismatch=0
