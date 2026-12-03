@@ -1,4 +1,4 @@
-# LAPIS KALIBRASI 1 + 3 + PORT LAPIS 4 — LAPORAN AKHIR
+# LAPIS KALIBRASI 1 + 3 — LAPORAN AKHIR
 
 Koordinator lanjutan test kalibrasi Eril, 2 Des 2026. Kerja di `~/workspace/calib_layers/`.
 Protokol skor SAMA seperti VapSR/paper10: 330 crop, MIC_PY tuned + ZERNIKE_LS,
@@ -77,8 +77,8 @@ pinggir (L10/L11, r_norm 0,40–0,44) berubah ~0,01 mm dengan tanda acak —
 MASIH berisi K lama yang degenerat (fx=15303, dist k1=1,35, k2=-77,9) —
 BUKAN intrinsik fixed-K di atas. Bila Eril memakai opsi undistort di app
 (profil domain "undistorted"), K/D yang dipakai adalah yang degenerat itu.
-Perbaikan K/D di repo app TIDAK masuk lingkup tugas ini (tugas hanya
-mengetes + mem-port lapis 4); dicatat di sini agar tidak luput.
+Perbaikan K/D di repo app TIDAK masuk lingkup tugas ini;
+dicatat di sini agar tidak luput.
 
 ## LAPIS 3 — PERSPEKTIF (RECTIFY): TIDAK MEMBANTU (hasil wash)
 
@@ -134,79 +134,12 @@ SD naik hampir di semua kamera (mis. IP17 MIC 0,145→0,193).
   memakai rectified HANYA untuk orientasi/ID, pengukuran tetap di citra asli.
   Test ini membuktikan pengukuran di citra rectified tidak lebih baik.
 
-## LAPIS 4 — PORT KOREKSI BIAS SCALE2 KE APP: SELESAI (kode), BELUM TERVERIFIKASI END-TO-END
-
-### Nilai (a, b) — dihitung ulang dari kode fit yang sama
-
-Fit OLS `bias = a + b·GT` per kamera, kode fit SAMA dengan
-`paper10_techniques/wu_poly/analyze.py` (`lapis4_fit.py`). Nilai di
-`lapis4_scale2_fits.csv` / `.json` — full-data fit (semua foto) + validasi
-leave-one-photo-out. Contoh (mode RAW_x1 = jalur default app):
-
-| kamera | MIC_PY (a, b) | held-out | ZERNIKE_LS (a, b) | held-out |
-|---|---|---|---|---|
-| IP17 | −0,0659, −0,0037 | 0,116 / 34 | −0,0036, +0,0032 | 0,059 / 40 |
-| X3 | +0,1038, −0,0066 | 0,085 / 19 | +0,0852, +0,0090 | 0,042 / 21 |
-| X7 | −0,1851, +0,0152 | 0,070 / 41 | −0,1007, +0,0137 | 0,057 / 42 |
-| webcam_1080 | +0,0687, +0,0098 | 0,077 / 37 | +0,0384, +0,0134 | 0,073 / 37 |
-| webcam_2K | +0,2681, +0,0179 | 0,101 / 31 | +0,3137, +0,0194 | 0,103 / 33 |
-| webcam_4K | +0,0627, +0,0133 | 0,073 / 37 | +0,1057, +0,0138 | 0,079 / 35 |
-| webcam_4K_44cm | +0,4420, +0,0186 | 0,111 / 33 | +0,5417, +0,0218 | 0,104 / 31 |
-| webcam_720 | +0,1649, −0,0027 | 0,083 / 34 | +0,0131, +0,0076 | 0,076 / 37 |
-
-Validasi fit mereproduksi angka paper10: EDSR_x4 ZERNIKE_LS held-out
-280/330 (MAE 0,075), MIC_PY 268/330; RAW_x1 ZERNIKE_LS 276/330, MIC_PY
-266/330. δ Du per kamera (`du_delta/delta_results.csv`) tetap sebagai
-pembanding (254/330) — scale2 lebih baik, jadi yang di-port adalah scale2.
-Tabel lengkap 3 mode (RAW_x1, BICUBIC_x4_TUNED, EDSR_x4) × 2 metode ×
-8 kamera ada di `app_redesign/core/bias_correction_scale2.json`.
-
-### Yang di-port (commit terpisah, repo ErilW/measurement, branch redesign-3-tahap)
-
-Commit **`104ec42b0c16becb2a61b88565da9043bfd65739`** (parent 6a290efb,
-terverifikasi via Contents API — 6 file ada, isi cocok):
-
-- `core/bias_correction.py` (baru): `apply_scale2_correction(d, nominal, a, b)`,
-  `load_scale2_table()`, `lookup_scale2()`, `suggest_for_profile()` +
-  pemetaan resolusi→kamera (44cm dibedakan via height_label "44").
-- `core/bias_correction_scale2.json` (baru): tabel (a, b) + provenance.
-- `core/calibration_manager.py`: field `bias_corr_enabled=False` (default
-  MATI), `bias_corr_a/b/method/mode/source` di `CalibrationProfile`.
-  Profil lama tanpa field ini tetap bisa dimuat (default dipakai).
-- `ui3/tahap2_pengukuran.py`: koreksi diterapkan SETELAH diameter terpilih,
-  sebelum simpan/tampil; `diameter_mm_raw` tetap disimpan untuk audit;
-  checkbox S4 "Koreksi bias scale2 (profil)" (hanya bisa dicentang bila
-  profil berisi (a, b); toggle tersimpan ke file profil).
-- `test_bias_correction.py` (baru, root): 14 cek — rumus, nominal tidak
-  valid → None, lookup + suggest (termasuk 44cm), fail-closed — **semua OK**.
-- `seed_bias_correction.py` (baru, root): isi (a, b) satu file profil dari
-  tabel (`python3 seed_bias_correction.py <profil.json> RAW_x1 MIC`);
-  `bias_corr_enabled` tetap False.
-
-### Aturan pakai + caveat (mengikat)
-
-- Koreksi fail-closed: hanya diterapkan bila profil mengaktifkannya DAN
-  metode (MIC/FIT) + mode (RAW_x1/dll.) cocok dengan yang di-fit; bila
-  tidak cocok atau nominal kosong/tidak valid → tidak dikoreksi + dicatat
-  di `bias_corr`.
-- Prediktor di fit adalah GT penggaris (aktual). Di app dipakai **nominal
-  registrasi sebagai proksi GT** — hanya valid bila nominal registrasi =
-  ukuran aktual terukur (penggaris), seperti `PLATE_F6D7492A_GT_fixed.json`.
-  Bila nominal = nominal gambar teknik, JANGAN aktifkan.
-- **BELUM terverifikasi end-to-end** — PC Eril yang memutuskan (load .pth
-  diblokir di VM; test di sini hanya unit test fungsi koreksi + rumus).
-  Cara aktivasi di PC Eril: buat/pilih profil di Tahap 1 → jalankan
-  `seed_bias_correction.py` untuk mode+metode yang dipakai → centang
-  checkbox di Tahap 2 S4 → ukur ulang → bandingkan `diameter_mm` vs
-  `diameter_mm_raw`.
-
 ## RINGKASAN PER LAPIS
 
 | lapis | verdict | angka kunci |
 |---|---|---|
 | 1 distorsi | TIDAK MEMBANTU | 4K+44cm: A 11/88 + 4/88 (identik baseline); B 11/88 + 5/88 (1 flip batas toleransi). Kamera lain tidak bisa dites (tidak ada K/dist). |
 | 3 perspektif | TIDAK MEMBANTU (wash) | Pooled MIC 120→129/330, ZERNIKE 125→119/330; flip 68 vs 65. Webcam MIC membaik, HP memburuk, SD naik. |
-| 4 port scale2 | SELESAI (kode) | (a,b) 8 kamera × 3 mode × 2 metode, held-out EDSR ZERNIKE 280/330; commit 104ec42b; default MATI; belum terverifikasi end-to-end. |
 
 ## File hasil
 
@@ -215,11 +148,8 @@ terverifikasi via Contents API — 6 file ada, isi cocok):
 - `lapis1_measurements.csv` — 352 baris (UNDIST_A/B)
 - `lapis3_measurements.csv` — 660 baris (RECTIFY)
 - `lapis3_homography.csv` — H + residu + skala warp per foto (30 foto)
-- `lapis4_scale2_fits.csv` / `.json` — (a, b) + held-out
-- `summarize.py`, `find_boxes.py`, `measure_control.py`, `lapis1.py`,
-  `lapis3.py`, `lapis4_fit.py`, `common.py`, `push_calib_layers.py`,
-  `push_app_port.py` — skrip (reproducible, CPU saja, tanpa .pth)
-- `app_redesign/` — file port lapis 4 (sudah ter-push ke measurement)
+- `summarize.py`, `find_boxes.py`, `measure_control.py`, `common.py` —
+  skrip (reproducible, CPU saja, tanpa .pth)
 - `LAPORAN_AKHIR.md` — file ini
 
 ## Push / Drive (verifikasi)
@@ -233,8 +163,5 @@ terverifikasi via Contents API — 6 file ada, isi cocok):
   - `lapis1_measurements.csv` — ID `1vZpHguhWIcfXyKFRJKVMJkZFTUs-gqQd`
   - `lapis3_measurements.csv` — ID `1PTVkQLHgMIouMXlQBluzfxBl1iUBfA40`
   - `lapis3_homography.csv` — ID `1uNsukwOgk6cXYjyTVQhSOP_owvta4FqU`
-  - `lapis4_scale2_fits.csv` — ID `1p_CKM4BJY1YbFkxkDDsKhoXpl-mcphk5`
   - `control_bicubic_x4.csv` — ID `1d1cwSwhcMdfIzWAvLW774_nVzfjnMIdz`
   - `boxes.csv` — ID `1iR1JrEyXsm0S_JRwW9Qfpz6APAQeMMU5`
-- App port: ErilW/measurement branch redesign-3-tahap, commit
-  `104ec42b0c16becb2a61b88565da9043bfd65739` (terverifikasi).

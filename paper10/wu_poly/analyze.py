@@ -54,9 +54,9 @@ def feats(u, v, kind):
     raise ValueError(kind)
 
 def feats_scale(gt, kind):
+    # 'scale2' (bias ~ a + b*GT) DIHAPUS atas perintah Eril 3 Des 2026.
+    # Sisa 'scale1' tidak dipakai di mana pun (dipertahankan apa adanya).
     gt = np.asarray(gt, float)
-    if kind == 'scale2':     # DIAGNOSTIC: bias ~ a + b*GT (scale error)
-        return np.column_stack([np.ones_like(gt), gt])
     if kind == 'scale1':
         return np.column_stack([gt])
     raise ValueError(kind)
@@ -112,7 +112,6 @@ for (cam, method), g in sorted(df.groupby(['camera', 'method'])):
                            ('poly9_ridge10', X9, 10.0), ('quad5', X5, None),
                            ('poly9int', feats(g['u'], g['v'], 'poly9int'), None),
                            ('quad5int', feats(g['u'], g['v'], 'quad5int'), None),
-                           ('scale2', feats_scale(g['gt_mm'], 'scale2'), None),
                            ('lin2', feats(g['u'], g['v'], 'lin2'), None)]:
         pred, _ = fit_predict(X, y, X, kind, ridge)
         ins[kind] = metrics(y - pred, g['gt_mm'].values)
@@ -120,7 +119,7 @@ for (cam, method), g in sorted(df.groupby(['camera', 'method'])):
     ins['mean_only'] = metrics(y - y.mean(), g['gt_mm'].values)
     # --- leave-one-photo-out ---
     held = {k: [] for k in ['poly9','poly9_ridge1','poly9_ridge10','quad5','lin2','mean_only','oracle',
-                            'poly9int','quad5int','scale2']}
+                            'poly9int','quad5int']}
     held_base = []
     for ph in photos:
         tr = g[g['photo_id'] != ph]; te = g[g['photo_id'] == ph]
@@ -133,9 +132,6 @@ for (cam, method), g in sorted(df.groupby(['camera', 'method'])):
             Xte = feats(te['u'], te['v'], base_kind)
             pred, _ = fit_predict(Xtr, ytr, Xte, kind, ridge)
             held[kind].append((yte - pred, te['gt_mm'].values, te['hole_id'].values, te['photo_id'].values))
-        Xtr = feats_scale(tr['gt_mm'], 'scale2'); Xte = feats_scale(te['gt_mm'], 'scale2')
-        pred, _ = fit_predict(Xtr, ytr, Xte, 'scale2', None)
-        held['scale2'].append((yte - pred, te['gt_mm'].values, te['hole_id'].values, te['photo_id'].values))
         held['mean_only'].append((yte - ytr.mean(), te['gt_mm'].values, te['hole_id'].values, te['photo_id'].values))
         # oracle: per-hole mean bias in train
         m = tr.groupby('hole_id')['bias_mm'].mean()
@@ -160,9 +156,7 @@ for (cam, method), g in sorted(df.groupby(['camera', 'method'])):
                heldout_lin2_mae=round(pool(held['lin2'])[0],4), heldout_lin2_pass=pool(held['lin2'])[1],
                heldout_poly9int_mae=round(pool(held['poly9int'])[0],4), heldout_poly9int_pass=pool(held['poly9int'])[1],
                heldout_quad5int_mae=round(pool(held['quad5int'])[0],4), heldout_quad5int_pass=pool(held['quad5int'])[1],
-               heldout_scale2_mae=round(pool(held['scale2'])[0],4), heldout_scale2_pass=pool(held['scale2'])[1],
                insample_poly9int_mae=round(ins['poly9int'][0],4), insample_poly9int_pass=ins['poly9int'][1],
-               insample_scale2_mae=round(ins['scale2'][0],4), insample_scale2_pass=ins['scale2'][1],
                heldout_meanonly_mae=round(pool(held['mean_only'])[0],4), heldout_meanonly_pass=pool(held['mean_only'])[1],
                heldout_oracle_mae=round(pool(held['oracle'])[0],4), heldout_oracle_pass=pool(held['oracle'])[1],
                eff_dof_poly9_train=int((n - n//len(photos)) - 9),

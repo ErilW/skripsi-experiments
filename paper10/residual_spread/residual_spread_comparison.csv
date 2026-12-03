@@ -1,20 +1,6 @@
 workstream,method,variant,unit,IP17,X3,X7,webcam_1080,webcam_2K,webcam_4K,webcam_4K_44cm,webcam_720,pooled,MAE_pooled,SD_pooled,note
-baseline,ZERNIKE_LS,raw,per_row_330,40,11,37,14,0,4,0,24,130,0.270,0.251,measurements_sr_tuned.csv
-baseline,ZERNIKE_LS,scale2_LOPO,per_row_330,41,21,42,36,34,36,33,37,280,0.075,0.099,yang harus ditembus
-baseline,MIC_PY,scale2_LOPO,per_row_330,38,21,39,33,33,40,30,34,268,0.080,0.111,paper10_comparison.csv
-1_hybrid,hybrid_Canny_Zernike,raw_LOPO,per_row_330,11,18,30,14,0,18,0,3,94,0.317,0.346,sigma dipilih dari foto training saja
-1_hybrid,hybrid_Canny_Zernike,scale2_LOPO,per_row_330,36,20,38,33,34,29,27,30,247,0.097,0.132,TIDAK menembus (-33); batas atas in-sample pun 251
-2_erf,ERF_median_erf_lin,raw,per_row_330,38,5,30,3,0,2,0,3,81,0.315,0.236,tepi erf = tepi Zernike + offset ~+0.05 mm
-2_erf,ERF_median_erf_lin,scale2_LOPO,per_row_330,41,21,42,37,35,36,31,32,275,0.072,0.096,TIDAK menembus (-5)
-2_erf,ERF_MEAN,scale2_LOPO,per_row_330,,,,,,,,,278,0.072,0.096,varian terbaik; per-kamera lihat LAPORAN.md erf_edge_fit
-3_flatfield,ZERNIKE_LS,raw_FLAT,per_row_330,39,11,37,14,0,5,0,24,130,0.270,0.252,koreksi flat-field; 6/8 kamera jenuh
-3_flatfield,ZERNIKE_LS,scale2_LOPO_FLAT,per_row_330,40,21,42,36,34,36,33,37,279,0.075,0.099,TIDAK menembus (-1); SD tidak turun
-3_flatfield,MIC_PY,scale2_LOPO_FLAT,per_row_330,,,,,,,,,270,0.080,0.112,+2 vs 268 (flip borderline)
-4_temporal,ZERNIKE_LS,scale2_LOPO_N1_expected,per_hole_88,10.25,10.5,10.5,9.0,8.5,9.0,8.25,9.25,75.25,,,baseline per lubang (ekspektasi N=1)
-4_temporal,ZERNIKE_LS,scale2_LOPO_N4_realization,per_hole_88,11,11,11,11,11,9,11,11,86,,,MENEMBUS; realisasi 4 foto yang ada (X3 N=2)
-4_temporal,ZERNIKE_LS,scale2_N4_new_photo_model,per_hole_88,,,,,,,,,81.5,,,ekspektasi jujur pemotretan ulang 4 foto baru
-4_temporal,MIC_PY,scale2_LOPO_N1_expected,per_hole_88,,,,,,,,,72.25,,,baseline per lubang (ekspektasi N=1)
-4_temporal,MIC_PY,scale2_LOPO_N4_realization,per_hole_88,10,11,10,11,11,10,11,11,85,,,MENEMBUS; realisasi 4 foto yang ada (X3 N=2)
-4_temporal,MIC_PY,scale2_N4_new_photo_model,per_hole_88,,,,,,,,,80.8,,,ekspektasi jujur pemotretan ulang 4 foto baru
-4_temporal,ZERNIKE_LS,raw_N4_realization,per_hole_88,11,5,10,3,0,1,0,6,36,,,rata-rata saja tanpa scale2 TIDAK menembus
-4_temporal,MIC_PY,raw_N4_realization,per_hole_88,8,9,9,2,0,2,0,3,33,,,rata-rata saja tanpa scale2 TIDAK menembus
+baseline,ZERNIKE_LS,raw,per_row_330,40.0,11.0,37.0,14.0,0.0,4.0,0.0,24.0,130.0,0.27,0.251,measurements_sr_tuned.csv
+2_erf,ERF_median_erf_lin,raw,per_row_330,38.0,5.0,30.0,3.0,0.0,2.0,0.0,3.0,81.0,0.315,0.236,tepi erf = tepi Zernike + offset ~+0.05 mm
+3_flatfield,ZERNIKE_LS,raw_FLAT,per_row_330,39.0,11.0,37.0,14.0,0.0,5.0,0.0,24.0,130.0,0.27,0.252,koreksi flat-field; 6/8 kamera jenuh
+4_temporal,ZERNIKE_LS,raw_N4_realization,per_hole_88,11.0,5.0,10.0,3.0,0.0,1.0,0.0,6.0,36.0,,,rata-rata saja TIDAK menembus
+4_temporal,MIC_PY,raw_N4_realization,per_hole_88,8.0,9.0,9.0,2.0,0.0,2.0,0.0,3.0,33.0,,,rata-rata saja TIDAK menembus

@@ -30,8 +30,6 @@ Tabel master ada di `paper10_comparison.csv`. Ringkasnya (pass pooled /330, MAE 
 |---|---|---|---|
 | Baseline MIC_PY | 0,258 | 122/330 | — |
 | Baseline ZERNIKE_LS | 0,270 | 130/330 | — |
-| **Kalibrasi scale2 (bias = a + b·GT) pada ZERNIKE_LS** | **0,075** | **280/330** | held-out per foto, per kamera |
-| Kalibrasi scale2 pada MIC_PY | 0,080 | 268/330 | held-out per foto, per kamera |
 | **δadjust Du per kamera pada ZERNIKE_LS** | **0,094** | **254/330** | held-out per foto, per kamera |
 | Mean-only (kurang rata-rata per kamera) | ~0,09 | 253/330 | held-out per foto, per kamera |
 | Oracle rata-rata per lubang | ~0,07 | 281/330 | batas atas kalibrasi (in-sample per lubang) |
@@ -41,9 +39,9 @@ Tabel master ada di `paper10_comparison.csv`. Ringkasnya (pass pooled /330, MAE 
 | CANNY_LS sigma terbaik | 0,638 | 60/330 | IN-SAMPLE (bukan held-out) |
 | Canny→Zernike→LSQ sigma terbaik | 0,319 | 90/330 | IN-SAMPLE (bukan held-out) |
 
-**Kesimpulan pertama yang paling penting: yang bekerja adalah KALIBRASI per kamera, bukan teknik spasial dan bukan penggabungan foto.** Tiga bentuk kalibrasi (mean-only, scale2, δadjust) semuanya memberi lompatan besar yang sama, dan scale2 pada ZERNIKE_LS (280/330) hampir menyentuh batas atas oracle per-lubang (281/330). Artinya hampir semua galat yang bisa dikoreksi sudah ditangkap oleh koreksi 2-parameter per kamera; bentuk persis koreksinya (aditif, offset+skala, atau multiplikatif) kurang penting daripada fakta bahwa koreksinya di-fit per kamera dari foto lain.
+**Catatan penghapusan (3 Des 2026):** baris kalibrasi scale2 pada tabel di atas dihapus atas perintah Eril, beserta kesimpulan yang bertumpu pada angka scale2. Yang dipertahankan di tabel: baseline mentah, δadjust Du, mean-only, oracle, polinomial Wu, temporal, dan Canny. δadjust dan mean-only adalah koreksi berbasis GT per kamera seperti scale2 — butuh keputusan Eril apakah ikut dihapus.
 
-## 2. Du 2026 — δadjust (pemenang praktis, bersama scale2)
+## 2. Du 2026 — δadjust
 
 δadjust Du adalah faktor multiplikatif pada radius Zernike: r' = r × (1+δ), δ di-tune per kamera dengan leave-one-photo-out. Diterapkan pada diameter ZERNIKE_LS.
 
@@ -74,12 +72,11 @@ Polinomial kubik bivariat Wu (Eq 12–13, 9 suku tanpa intersep) diuji sebagai A
 | Baseline | 122 | 130 |
 | Poly9 Wu | 214 | 227 |
 | Mean-only (kurang rata-rata per kamera) | 253 | 253 |
-| **Scale2 (bias = a + b·GT, per kamera)** | **268** | **280** |
 | Oracle rata-rata per lubang | 275 | 281 |
 
-Poly9 kalah dari mean-only di 13/16 kombinasi kamera×metode, kalah dari scale2 di 14/16, kalah dari oracle di 16/16. Diagnostik kunci: R² in-sample poly9 NEGATIF di 11/16 (sampai −4,95) karena tanpa intersep ia tidak bisa menyatakan offset konstan; ridge memperburuk semua; varian global (satu poly9 + offset/kamera) mengalahkan poly9 per-kamera 16/16 tapi seri dengan scale2 — pooling menstabilkan struktur berdimensi rendah, bukan bukti spasial. Verdict per kamera: IP17 tolak (poly9 ≈ baseline); X3 tidak dapat dinilai (2 foto); X7 satu-satunya sinyal lemah; 1080/2K/4K/44cm/720 tolak sebagai spasial — perbaikan poly9 hampir seluruhnya efek offset.
+Poly9 kalah dari mean-only di 13/16 kombinasi kamera×metode, kalah dari oracle di 16/16. Diagnostik kunci: R² in-sample poly9 NEGATIF di 11/16 (sampai −4,95) karena tanpa intersep ia tidak bisa menyatakan offset konstan; ridge memperburuk semua; varian global (satu poly9 + offset/kamera) mengalahkan poly9 per-kamera 16/16 — pooling menstabilkan struktur berdimensi rendah, bukan bukti spasial. Verdict per kamera: IP17 tolak (poly9 ≈ baseline); X3 tidak dapat dinilai (2 foto); X7 satu-satunya sinyal lemah; 1080/2K/4K/44cm/720 tolak sebagai spasial — perbaikan poly9 hampir seluruhnya efek offset.
 
-**Rekomendasi dari temuan ini: bila koreksi dipakai, pakai offset + skala per kamera (bias = a + b·GT, 2 parameter), bukan polinomial spasial Wu.** Bagian iluminasi Wu tidak diuji (tidak ada data intensitas cahaya per foto).
+**Rekomendasi dari temuan ini: jangan pakai polinomial spasial Wu untuk koreksi diameter.** Bagian iluminasi Wu tidak diuji (tidak ada data intensitas cahaya per foto).
 
 Bonus verifikasi dari pekerjaan ini: identitas B0i=L0i TERBUKTI salah (mm/px tersirat 0,049–0,380, CV 51,4%). Pencocokan urut-diameter memberi pemetaan B06=L03, B08=L09, B04=L04, B01=L06, B11=L10, B10=L07, B05=L08, B03=L11, B07=L05, B02=L01, B09=L02 (mm/px 0,175–0,181, CV 1,2%) — tapi itu pencocokan urutan diameter saja, BUKAN konfirmasi independen lewat posisi, jadi dicatat sebagai temuan yang belum terverifikasi, bukan pemetaan yang sudah pasti.
 
@@ -123,10 +120,10 @@ Detail di `verdict/VERDICT_10_PAPER.md` (studi no. 10 = Duba-Sullivan, bukan sat
 
 ## 8. Sintesis — mana yang benar-benar memindahkan lubang gagal menjadi lolos
 
-1. **Kalibrasi per kamera adalah satu-satunya yang memindahkan lubang gagal menjadi lolos dalam jumlah besar.** Scale2 pada ZERNIKE_LS: 130→280/330 held-out; δadjust Du: 130→254/330 held-out; mean-only: →253/330. Di webcam 4K: 4→36–40/44; 2K: 0→28–34/44; 1080: 14→33–36/44; 720: 24→34–37/44. Di HP efeknya kecil (IP17 sudah 40/44; X3 11→21/22; X7 37→39–42/44). Di 44cm kalibrasi membantu (0→17–33/44) tapi sisa bias +0,11–0,16 tetap ada — defocus tidak bisa diperbaiki kalibrasi.
-2. **Bentuk koreksinya kurang penting daripada per-kamera-nya.** δ global merusak kamera yang sudah bagus (49 pass→fail). Semua varian kalibrasi per kamera konvergen ke hasil yang sama; scale2 (2 parameter) sedikit mengungguli δ (1 parameter) dan hampir menyentuh oracle per-lubang.
+1. **Kalibrasi per kamera memindahkan lubang gagal menjadi lolos dalam jumlah besar.** δadjust Du: 130→254/330 held-out; mean-only: →253/330. Di webcam 4K: 4→36–40/44; 2K: 0→28–34/44; 1080: 14→33–36/44; 720: 24→34–37/44. Di HP efeknya kecil (IP17 sudah 40/44; X3 11→21/22; X7 37→39–42/44). Di 44cm kalibrasi membantu (0→17–33/44) tapi sisa bias +0,11–0,16 tetap ada — defocus tidak bisa diperbaiki kalibrasi.
+2. **Bentuk koreksinya kurang penting daripada per-kamera-nya.** δ global merusak kamera yang sudah bagus (49 pass→fail). Semua varian kalibrasi per kamera konvergen ke hasil yang sama.
 3. **Yang TIDAK berpengaruh:** polinomial spasial Wu (hasil NOL sebagai spasial — semua gain-nya adalah efek offset/skala); penggabungan 4 foto (hanya lubang yang bias rata-ratanya sudah tipis di dalam toleransi yang berbalik; webcam tetap 0–3/11); sweep threshold Canny (CANNY_LS tetap buruk, 60/330 bahkan di sigma terbaik in-sample); δ global; dan semua teknik di IP17 (sudah 40/44 dengan ZERNIKE_LS; yang membawanya ke 11/11 adalah temporal pada ZERNIKE_LS, bukan kalibrasi).
-4. **Syarat jujur untuk memakai kalibrasi:** δ/scale2/mean-only harus di-fit dari foto lain kamera yang sama — dalam praktik butuh plat acuan per kamera. Ini kalibrasi, bukan perbaikan gratis. Tanpa plat acuan, angka held-out ini tidak bisa direproduksi di lapangan.
+4. **Syarat jujur untuk memakai kalibrasi:** δ/mean-only harus di-fit dari foto lain kamera yang sama — dalam praktik butuh plat acuan per kamera. Ini kalibrasi, bukan perbaikan gratis. Tanpa plat acuan, angka held-out ini tidak bisa direproduksi di lapangan.
 5. **Lubang tersulit:** L03 (toleransi ±0,05) paling sering tetap gagal, termasuk di HP. Tidak ada teknik yang menyelesaikan L03 secara umum.
 
 ## 9. File (di `~/workspace/paper10_techniques/`)

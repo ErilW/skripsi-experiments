@@ -2,7 +2,7 @@
 """Workstream 2 — fitting profil tepi erf/Gaussian untuk pengukuran lubang.
 
 Tujuan: apakah posisi tepi dari FIT (bukan threshold/Otsu) mengurangi
-sebaran (SD) dan mengalahkan ZERNIKE_LS + scale2 (280/330, LOPO)?
+sebaran (SD) dibanding ZERNIKE_LS mentah?
 
 Metode per crop (gambar SR EDSR_x4, 2632x2632):
   1. Pusat awal: Kasa fit pada kontur Otsu dari battery.segment_crop

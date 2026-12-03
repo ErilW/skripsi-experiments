@@ -3,8 +3,7 @@
 
 Murni analisis CSV yang sudah ada; tanpa pemrosesan citra, tanpa GPU, tanpa load .pth.
 Sumber: ~/workspace/exp_30nov/results/fase4_measure/measurements_sr_tuned.csv
-Rujukan desain: wu_temporal/wu_temporal_analysis.py (jangan diubah), lapis4_fit.py
-baris 59-84 (fit scale2 OLS bias = a + b*GT, leave-one-photo-out).
+Rujukan desain: wu_temporal/wu_temporal_analysis.py (jangan diubah).
 
 Desain (dipilih konservatif, dicatat di REPORT.md):
 - Satuan penilaian setelah rata-rata = PER LUBANG (11/kamera, 88 total).
@@ -19,17 +18,8 @@ Desain (dipilih konservatif, dicatat di REPORT.md):
 - Konvensi lolos: |bias| < tol (KETAT), mengikuti kolom `pass` file sumber
   (bukan <= seperti metrics() di lapis4_fit.py). GT<5 -> 0.05; 5-10 -> 0.10;
   >10 -> 0.20 mm.
-- scale2 HELD-OUT (correct-then-average, per foto): tiap foto p dikoreksi
-  dengan fit (a,b) OLS dari foto-foto LAIN kamera+metode yang sama
-  (leave-one-photo-out, definisi yang sama persis dengan validasi paper10:
-  satu foto dikeluarkan, foto lain dari lubang yang sama BOLEH masuk fit).
-  Diameter terkoreksi tiap foto lalu dirata-rata per subset. Untuk N=1 ini
-  persis sama dengan held-out lapis4 (validasi: harus mereproduksi 280/330
-  ZERNIKE_LS). Untuk N=4 tidak ada kebocoran: tidak ada foto yang dipakai
-  untuk memfit koreksinya sendiri. Alternatif average-then-correct DITOLAK
-  karena untuk N=P tidak ada foto training tersisa.
-- scale2 IN-SAMPLE (fit semua foto) hanya sebagai pembanding optimisme;
-  angka headline selalu held-out.
+- Hanya varian MENTAH (tanpa kalibrasi): diameter rata-rata per subset
+  dihitung dari bias mentah (bias_mm) apa adanya.
 - Ekstrapolasi N: (1) regresi SD^2(N) = S_between^2 + S_within^2/N atas
   N=1..4 -> plafon SD saat N->inf dan N* agar SD < target; (2) per lubang,
   N* agar galat acak (s/sqrt(N), s = SD antar foto lubang itu) masuk ke
@@ -38,7 +28,6 @@ Desain (dipilih konservatif, dicatat di REPORT.md):
   Semua ini dilabeli EKSTRAPOLASI, bukan hasil ukur.
 """
 import itertools
-import json
 
 import numpy as np
 import pandas as pd
@@ -56,12 +45,6 @@ def tol(gt):
     return 0.05 if gt < 5 else (0.10 if gt <= 10 else 0.20)
 
 
-def ols_ab(gt, bias):
-    X = np.column_stack([np.ones_like(gt, dtype=float), gt.astype(float)])
-    coef, *_ = np.linalg.lstsq(X, bias.astype(float), rcond=None)
-    return float(coef[0]), float(coef[1])
-
-
 def main():
     df = pd.read_csv(SRC)
     df = df[(df["mode"] == "EDSR_x4") & (df["method"].isin(["MIC_PY", "ZERNIKE_LS"]))].copy()
@@ -71,37 +54,7 @@ def main():
     assert ((df["bias_mm"].abs() < df["tol"]).astype(int) == df["pass"]).all()
     df = df.sort_values(["camera", "method", "hole_id", "photo_id"])
 
-    # ---- koreksi scale2 per foto: held-out LOPO dan in-sample ----
-    # PENTING: semua agregasi memakai kolom bias_mm yang tersimpan (bukan
-    # diameter-gt hasil pengurangan float), supaya baris batas
-    # |bias| == tol konsisten dengan kolom `pass` file sumber. Contoh:
-    # X3 MIC_PY L01 foto 1795253041343: diameter 14.43 - GT 14.23 =
-    # 0.19999999999999929 dalam float (< 0.20) padahal bias_mm tersimpan
-    # 0.2000 dan pass=0. Memakai diameter akan salah menghitung 19/22.
-    df["bias_corr_held"] = np.nan
-    df["bias_corr_ins"] = np.nan
-    fits = {}  # (camera, method) -> dict with full-fit a,b and per-photo LOPO a,b
-    for (cam, method), g in df.groupby(["camera", "method"]):
-        photos = sorted(g["photo_id"].unique())
-        a_full, b_full = ols_ab(g["gt_mm"].values, g["bias_mm"].values)
-        corr_ins = g["bias_mm"].values - (a_full + b_full * g["gt_mm"].values)
-        df.loc[g.index, "bias_corr_ins"] = corr_ins
-        lopo = {}
-        for p in photos:
-            tr = g[g["photo_id"] != p]
-            a_p, b_p = ols_ab(tr["gt_mm"].values, tr["bias_mm"].values)
-            lopo[p] = (a_p, b_p)
-            m = g["photo_id"] == p
-            df.loc[g.index[m], "bias_corr_held"] = (
-                g.loc[m, "bias_mm"].values
-                - (a_p + b_p * g.loc[m, "gt_mm"].values))
-        fits[(cam, method)] = dict(a_full=a_full, b_full=b_full, lopo=lopo,
-                                   photos=photos)
-    assert df["bias_corr_held"].notna().all() and df["bias_corr_ins"].notna().all()
-
-    variants = [("raw", "bias_mm"),
-                ("scale2_held", "bias_corr_held"),
-                ("scale2_ins", "bias_corr_ins")]
+    variants = [("raw", "bias_mm")]  # hanya mentah; varian scale2 dihapus (perintah Eril 3 Des 2026)
     summary_rows, hole_rows, flip_rows, extra_rows = [], [], [], []
 
     for (cam, method), g in df.groupby(["camera", "method"]):
@@ -224,11 +177,6 @@ def main():
     holes_df.to_csv(f"{OUTDIR}/temporal_avg_per_hole.csv", index=False)
     flips.to_csv(f"{OUTDIR}/temporal_avg_flips.csv", index=False)
     extra.to_csv(f"{OUTDIR}/temporal_avg_extrapolation.csv", index=False)
-    json.dump({f"{c}|{m}": {k: (v if k != "lopo" else {str(kk): vv for kk, vv in v.items()})
-                             for k, v in d.items()}
-               for (c, m), d in fits.items()},
-              open(f"{OUTDIR}/scale2_fits_used.json", "w"), indent=2, default=float)
-
     # ---- MODEL foto-baru (normal): ekstrapolasi jujur ke N>4 ----
     # Enumerasi subset meremehkan varians rata-rata N foto BARU: subset-subset
     # berbagi foto yang sama (koreksi populasi-hingga (P-N)/(P-1); di N=P
@@ -291,18 +239,6 @@ def main():
             ok = abs(s["MAE"] - r[mcol]) < 0.0015 and exp_pass_rows == int(r[pcol])
             print(f"N=1 raw {r['cam_s']:5s} {method:10s} MAE {s['MAE']:.4f} vs {r[mcol]:.4f} "
                   f"pass {exp_pass_rows}/{int(r['n'])} vs {int(r[pcol])} -> {'OK' if ok else 'CEK!'}")
-    # N=1 scale2_held: harus = held-out lapis4 / paper10 scale2_ZER_pass (total 280/330)
-    for method, pcol in [("MIC_PY", "scale2_MIC_pass"), ("ZERNIKE_LS", "scale2_ZER_pass")]:
-        tot = 0
-        for _, r in comp.iterrows():
-            s = summary[(summary.camera == r["cam_s"]) & (summary.method == method)
-                        & (summary.variant == "scale2_held") & (summary.N == 1)].iloc[0]
-            pr = int(round(s["pass_expected_holes"] * s["n_photos"]))
-            tot += pr
-            print(f"N=1 scale2_held {r['cam_s']:5s} {method:10s} pass {pr} vs {int(r[pcol])} "
-                  f"-> {'OK' if pr == int(r[pcol]) else 'CEK!'}")
-        print(f"N=1 scale2_held {method} TOTAL {tot}/330 (target paper10: "
-              f"{int(comp[pcol].sum())})")
     # N=P raw deterministik: harus = wu_temporal mean_holes_pass / mean_SD
     wu = pd.read_csv("/home/hatch/workspace/paper10_techniques/wu_temporal/wu_temporal_results.csv")
     wu = wu[wu["mode"] == "EDSR_x4"]
